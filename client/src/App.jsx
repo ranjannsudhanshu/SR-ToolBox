@@ -25,7 +25,9 @@ const browserTools = new Set([
   "HTML Entity Encoder", "HTML Formatter", "UUID Generator",
   "JWT Decoder", "SHA-256 Generator", "SHA-512 Generator",
   "Password Generator", "Password Strength Checker",
-  "Secure Random Generator", "Hash Identifier"
+  "Secure Random Generator", "Hash Identifier", "XML Formatter",
+  "CSS Formatter", "JavaScript Formatter", "Regex Tester", "QR Code Generator",
+  "URL QR Generator", "Wi-Fi QR Generator"
 ]);
 
 const categories = [
@@ -138,6 +140,33 @@ const pdfOperations = {
   "PowerPoint to PDF": { operation: "pptx-to-pdf", accept: ".pptx,.ppt" }
 };
 
+
+const archiveOperations = {
+  "Create ZIP": { endpoint: "archive", operation: "create", accept: "*/*", multiple: true },
+  "Extract ZIP": { endpoint: "archive", operation: "extract", accept: ".zip" },
+  "View ZIP Contents": { endpoint: "archive", operation: "list", accept: ".zip" }
+};
+
+const imageOperations = {
+  "Image Compressor": { endpoint: "image", operation: "compress", accept: "image/*", quality: true },
+  "Image Resizer": { endpoint: "image", operation: "resize", accept: "image/*", dimensions: true },
+  "Image Cropper": { endpoint: "image", operation: "crop", accept: "image/*", crop: true },
+  "Image Converter": { endpoint: "image", operation: "convert", accept: "image/*", quality: true },
+  "JPG to PNG": { endpoint: "image", operation: "convert", accept: ".jpg,.jpeg", quality: true },
+  "PNG to JPG": { endpoint: "image", operation: "convert", accept: ".png", quality: true },
+  "WebP Converter": { endpoint: "image", operation: "convert", accept: "image/*", quality: true },
+  "Image to PDF": { endpoint: "image", operation: "to-pdf", accept: "image/*", multiple: true },
+  "Blur Image": { endpoint: "image", operation: "blur", accept: "image/*" },
+  "Rotate Image": { endpoint: "image", operation: "rotate", accept: "image/*", rotation: true },
+  "Flip Image": { endpoint: "image", operation: "flip", accept: "image/*" },
+  "Add Image Watermark": { endpoint: "image", operation: "watermark", accept: "image/*", watermark: true },
+  "Image Color Picker": { endpoint: "image", operation: "color", accept: "image/*" },
+  "Image Metadata Viewer": { endpoint: "image", operation: "metadata", accept: "image/*" },
+  "Create ZIP": { endpoint: "archive", operation: "create", accept: "*/*", multiple: true },
+  "Extract ZIP": { endpoint: "archive", operation: "extract", accept: ".zip" },
+  "View ZIP Contents": { endpoint: "archive", operation: "list", accept: ".zip" }
+};
+
 const allTools = categories.flatMap(category =>
   category.tools.map((name, index) => ({
     id: `${category.name}-${index}`,
@@ -161,9 +190,11 @@ function formatSize(bytes) {
 }
 
 function getOutputExtension(operation) {
-  if (["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (["split", "to-jpg", "to-png", "create", "extract"].includes(operation)) return "zip";
   if (operation === "pdf-to-pptx") return "pptx";
   if (operation === "pdf-to-word") return "docx";
+  if (operation === "to-pdf") return "pdf";
+  if (["compress", "resize", "crop", "convert", "rotate", "flip", "watermark"].includes(operation)) return "webp";
   return "pdf";
 }
 
@@ -178,6 +209,14 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [watermarkText, setWatermarkText] = useState("");
   const [rotation, setRotation] = useState("90");
+  const [imageWidth, setImageWidth] = useState("1200");
+  const [imageHeight, setImageHeight] = useState("");
+  const [imageQuality, setImageQuality] = useState("82");
+  const [cropX, setCropX] = useState("0");
+  const [cropY, setCropY] = useState("0");
+  const [cropWidth, setCropWidth] = useState("");
+  const [cropHeight, setCropHeight] = useState("");
+  const [qrImageUrl, setQrImageUrl] = useState("");
 
   const [reviewStep, setReviewStep] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -211,7 +250,7 @@ export default function App() {
   const popularTools = allTools.filter(tool => popularNames.includes(tool.name));
 
   const selectedPdfConfig = selectedTool
-    ? pdfOperations[selectedTool.name]
+    ? (pdfOperations[selectedTool.name] || imageOperations[selectedTool.name] || archiveOperations[selectedTool.name])
     : null;
 
   const isDownloader =
@@ -227,6 +266,15 @@ export default function App() {
     setPassword("");
     setWatermarkText("");
     setRotation("90");
+    setImageWidth("1200");
+    setImageHeight("");
+    setImageQuality("82");
+    setCropX("0");
+    setCropY("0");
+    setCropWidth("");
+    setCropHeight("");
+    if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+    setQrImageUrl("");
     setReviewStep(false);
     setProcessStatus("");
     setProcessError("");
@@ -349,6 +397,8 @@ export default function App() {
       return "Add at least two PDF files to merge.";
     }
 
+    if (selectedPdfConfig.dimensions && !imageWidth && !imageHeight) return "Enter a target width or height.";
+    if (selectedPdfConfig.crop && (!cropWidth || !cropHeight)) return "Enter crop width and height.";
     if (selectedPdfConfig.password && !password.trim()) {
       return "Please enter the PDF password.";
     }
@@ -416,12 +466,23 @@ export default function App() {
     if (selectedPdfConfig.rotation) {
       formData.append("rotation", rotation);
     }
+    if (selectedPdfConfig.dimensions) {
+      formData.append("width", imageWidth);
+      formData.append("height", imageHeight);
+    }
+    if (selectedPdfConfig.quality) formData.append("quality", imageQuality);
+    if (selectedPdfConfig.crop) {
+      formData.append("crop_x", cropX);
+      formData.append("crop_y", cropY);
+      formData.append("crop_width", cropWidth);
+      formData.append("crop_height", cropHeight);
+    }
 
     setProcessStatus("Uploading files and processing your task. Please wait...");
 
     try {
       const response = await fetch(
-        `${API_BASE}/api/v1/pdf/${selectedPdfConfig.operation}`,
+        `${API_BASE}/api/v1/${selectedPdfConfig.endpoint || "pdf"}/${selectedPdfConfig.operation}`,
         {
           method: "POST",
           body: formData
@@ -439,6 +500,14 @@ export default function App() {
         }
 
         throw new Error(message);
+      }
+
+      if (selectedPdfConfig.operation === "list") {
+        const data = await response.json();
+        setBrowserOutput(data.files.map((name, index) => `${index + 1}. ${name}`).join("\n") || "This ZIP archive is empty.");
+        setProcessStatus(`Archive contains ${data.count} files.`);
+        setReviewStep(false);
+        return;
       }
 
       const blob = await response.blob();
@@ -552,6 +621,31 @@ export default function App() {
         }
         case "Secure Random Generator": result = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join(""); break;
         case "Hash Identifier": result = /^[a-f0-9]{32}$/i.test(value.trim()) ? "Possible MD5 (128-bit)" : /^[a-f0-9]{40}$/i.test(value.trim()) ? "Possible SHA-1 (160-bit)" : /^[a-f0-9]{64}$/i.test(value.trim()) ? "Possible SHA-256 (256-bit)" : /^[a-f0-9]{128}$/i.test(value.trim()) ? "Possible SHA-512 (512-bit)" : "Unknown or unsupported hash format"; break;
+        case "XML Formatter": {
+          const doc = new DOMParser().parseFromString(value, "application/xml");
+          if (doc.querySelector("parsererror")) throw new Error("Invalid XML. Check your tags and attributes.");
+          result = new XMLSerializer().serializeToString(doc).replace(/></g, ">\\n<"); break;
+        }
+        case "CSS Formatter": result = value.replace(/\\s*\\{\\s*/g, " {\\n  ").replace(/;\\s*/g, ";\\n  ").replace(/\\s*}\\s*/g, "\\n}\\n").trim(); break;
+        case "JavaScript Formatter": result = value.replace(/;\\s*/g, ";\\n").replace(/\\{\\s*/g, "{\\n  ").replace(/\\s*}\\s*/g, "\\n}\\n").trim(); break;
+        case "Regex Tester": {
+          const split = value.split("\\n---\\n");
+          if (split.length < 2) throw new Error("Enter regex pattern, then a line containing ---, then test text.");
+          const regex = new RegExp(split[0], "g");
+          const matches = [...split.slice(1).join("\\n").matchAll(regex)].map(m => m[0]);
+          result = matches.length ? `Found ${matches.length} match(es):\\n${matches.join("\\n")} ` : "No matches found."; break;
+        }
+        case "QR Code Generator": case "URL QR Generator": case "Wi-Fi QR Generator": {
+          let qrText = value;
+          if (name === "Wi-Fi QR Generator" && !value.startsWith("WIFI:")) throw new Error("Enter Wi-Fi QR data as WIFI:T:WPA;S:network-name;P:password;;");
+          const data = new FormData(); data.append("text", qrText);
+          const response = await fetch(`${API_BASE}/api/v1/qr/generate`, { method: "POST", body: data });
+          if (!response.ok) throw new Error((await response.json()).detail || "QR generation failed.");
+          const blob = await response.blob();
+          if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+          setQrImageUrl(URL.createObjectURL(blob));
+          result = "QR code generated. Use the image preview to download it."; break;
+        }
         default: throw new Error("This browser tool is not available.");
       }
       setBrowserOutput(result);
@@ -801,7 +895,7 @@ export default function App() {
               <div className="tools-grid">
                 {filteredTools.map(tool => {
                   const Icon = tool.Icon;
-                  const isWorking = Boolean(pdfOperations[tool.name] || browserTools.has(tool.name));
+                  const isWorking = Boolean(pdfOperations[tool.name] || imageOperations[tool.name] || archiveOperations[tool.name] || browserTools.has(tool.name));
 
                   return (
                     <article className="tool-card" key={tool.id}>
@@ -810,7 +904,7 @@ export default function App() {
                           <Icon size={22} />
                         </div>
                         <span className={isWorking ? "tool-status working" : "coming-soon"}>
-                          {pdfOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER TOOL" : "IN ROADMAP"}
+                          {pdfOperations[tool.name] ? "SERVER TOOL" : imageOperations[tool.name] || archiveOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER / API" : "IN ROADMAP"}
                         </span>
                       </div>
 
@@ -1013,6 +1107,23 @@ export default function App() {
                       </div>
                     )}
 
+                    {selectedPdfConfig.dimensions && (
+                      <div className="option-grid">
+                        <label>Width (px)<input type="number" min="1" max="12000" value={imageWidth} onChange={e => setImageWidth(e.target.value)} /></label>
+                        <label>Height (px, optional)<input type="number" min="1" max="12000" value={imageHeight} onChange={e => setImageHeight(e.target.value)} /></label>
+                      </div>
+                    )}
+                    {selectedPdfConfig.quality && (
+                      <label className="tool-option">Output quality: {imageQuality}%<input type="range" min="1" max="95" value={imageQuality} onChange={e => setImageQuality(e.target.value)} /></label>
+                    )}
+                    {selectedPdfConfig.crop && (
+                      <div className="option-grid">
+                        <label>Left X<input type="number" min="0" value={cropX} onChange={e => setCropX(e.target.value)} /></label>
+                        <label>Top Y<input type="number" min="0" value={cropY} onChange={e => setCropY(e.target.value)} /></label>
+                        <label>Crop width<input type="number" min="1" value={cropWidth} onChange={e => setCropWidth(e.target.value)} /></label>
+                        <label>Crop height<input type="number" min="1" value={cropHeight} onChange={e => setCropHeight(e.target.value)} /></label>
+                      </div>
+                    )}
                     {selectedPdfConfig.rotation && (
                       <div className="pdf-field">
                         <label htmlFor="rotation-angle">Rotation angle</label>
@@ -1205,6 +1316,7 @@ export default function App() {
                 <textarea id="browser-tool-input" rows={7} value={browserInput} onChange={event => setBrowserInput(event.target.value)} placeholder="Paste or type your text here..." />
                 <button className="download-button" onClick={runBrowserTool}><Zap size={17} /> Run {selectedTool.name}</button>
                 {browserError && <div className="download-message error"><AlertCircle size={17} /> {browserError}</div>}
+                {qrImageUrl && <div className="qr-preview"><img src={qrImageUrl} alt="Generated QR code" /><a href={qrImageUrl} download="sr-toolbox-qr.png">Download QR code</a></div>}
                 {browserOutput && <div className="browser-output"><div className="review-heading"><Check size={18} /><strong>Result</strong><button type="button" onClick={() => navigator.clipboard.writeText(browserOutput)}><Copy size={15} /> Copy</button></div><pre>{browserOutput}</pre></div>}
                 <div className="download-notice"><ShieldCheck size={18} /> Runs locally in your browser. Input is not uploaded to the SR ToolBox server.</div>
               </div>

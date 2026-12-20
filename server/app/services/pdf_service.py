@@ -16,7 +16,7 @@ from pptx.util import Inches as PptxInches
 
 
 MAX_FILE_SIZE = 50 * 1024 * 1024
-SOFFICE = r"C:\Program Files\LibreOffice\program\soffice.com"
+SOFFICE = os.getenv("SOFFICE_PATH") or shutil.which("soffice") or shutil.which("libreoffice") or r"C:\Program Files\LibreOffice\program\soffice.com"
 
 
 def validate_file(path: Path, extensions: set[str]):

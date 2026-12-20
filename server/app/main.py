@@ -51,6 +51,9 @@ def get_tools():
         ("to-png", "PDF to PNG"), ("jpg-to-pdf", "JPG to PDF"),
         ("pdf-to-pptx", "PDF to PowerPoint"), ("pptx-to-pdf", "PowerPoint to PDF"),
         ("pdf-to-word", "PDF to Word"), ("word-to-pdf", "Word to PDF"),
+        ("pdf-to-excel", "PDF to Excel"), ("excel-to-pdf", "Excel to PDF"),
+        ("organize", "Organize PDF"), ("sign", "Sign PDF"),
+        ("compare", "Compare PDF"), ("repair", "Repair PDF"),
     ]
     return {
         "success": True,

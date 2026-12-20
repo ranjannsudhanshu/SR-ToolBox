@@ -1,36 +1,49 @@
 # SR ToolBox
 
-**SR ToolBox** is an all-in-one utility workspace by **SR CyberLab**.
+**SR ToolBox** is an all-in-one digital utility workspace by **SR CyberLab**.
 
-## Project structure
+## Technology
 
-- `client/` — React + Vite frontend.
-- `server/` — FastAPI backend for document processing.
+- Frontend: React 19, Vite 8, Lucide icons.
+- Backend: FastAPI, Pillow, PyMuPDF, python-docx, python-pptx, pypdf, openpyxl, QR generation and bundled FFmpeg.
+- Temporary uploads are processed on the server and cleaned after the response. Browser text tools and QR scanning run locally.
 
-## Current working tools
+## Working tools
 
-### PDF / Office (server-side)
-Merge, split, compress, rotate, protect, unlock, watermark, extract pages, remove pages, PDF to JPG, PDF to PNG, JPG/images to PDF, PDF to PowerPoint, PowerPoint to PDF, PDF to Word, and Word to PDF.
+### PDF and Office
+Merge, split, compress, rotate, protect, unlock, watermark, extract/remove pages, organize pages, add a visible text signature, compare text content of two PDFs, attempt PDF repair, PDF to JPG/PNG/Word/Excel/PowerPoint, JPG/images to PDF, Word/Excel/PowerPoint to PDF.
 
-### Browser-based utilities
-Text counter and cleaner tools, case conversion, duplicate-line removal, sorting, text diff, JSON formatter/validator/minifier, Base64 and URL encoding/decoding, HTML entity encoding, UUID generation, JWT payload viewer, SHA-256/SHA-512, password generation and strength checking, secure random generation, and hash-format identification.
+Notes:
+- PDF to PowerPoint currently places each PDF page as a slide image; it does not create editable slide text.
+- PDF to Excel extracts detectable tables; when no table is detected it writes page text into a worksheet.
+- Sign PDF adds visible signature text. It is not a certificate-backed digital signature.
+- Compare PDF reports extracted text differences, not pixel-perfect visual differences.
+- OCR for scanned PDFs requires Tesseract installed separately.
 
-Browser-based tools run locally in the user's browser. Their input is not uploaded to the backend. The remaining catalog entries are roadmap items and are not presented as working tools.
+### Image
+Compress, resize, crop by pixel coordinates, convert JPG/PNG/WebP, rotate, flip, blur, add text watermark, image metadata, average-color sampling, and convert multiple images to PDF.
 
-## Requirements
+Background removal is not currently implemented.
 
-- Python 3.11+ recommended.
-- Node.js 20.19+ or 22.12+ recommended.
-- LibreOffice required for DOCX/PPTX to PDF conversion.
-- Optional Tesseract OCR installation improves scanned-PDF to Word conversion.
+### Audio and video
+FFmpeg-backed video compression/conversion/trimming/resizing, GIF conversion, video-to-MP3, audio extraction, mute, merge, rotate, thumbnail extraction, audio conversion/compression/cutting/merging, speed and volume adjustment.
 
-## Run locally (Windows)
+The backend uses the `imageio-ffmpeg` package to provide FFmpeg. Processing limits and timeouts apply; very large or unusual media may fail.
+
+### ZIP and QR
+Create ZIP, extract ZIP safely, list ZIP contents, generate QR codes and Code 128 barcodes, and scan QR images in supported browsers.
+
+### Text, developer and security utilities
+Text counters and cleaners, case conversion, duplicate-line removal, sorting, text diff, JSON format/validation/minification, XML/CSS/JavaScript formatting helpers, Base64 and URL encoding/decoding, HTML entity encoding, regex tester, UUID, JWT payload viewer, SHA-256/SHA-512, password generation and strength check, secure random generation and hash-format identification.
+
+Some catalog entries remain roadmap items. They are not labelled as working until implemented and tested.
+
+## Run locally on Windows
 
 ### Backend
 
 ```cmd
 cd /d D:\coding\SR-ToolBox\server
-python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
@@ -39,11 +52,11 @@ python -m uvicorn app.main:app --reload
 
 Backend health: http://127.0.0.1:8000/api/health
 
-API docs are available at http://127.0.0.1:8000/docs when `DEBUG=true`.
+API documentation: http://127.0.0.1:8000/docs when `DEBUG=true`.
 
 ### Frontend
 
-Open a second terminal:
+Open another terminal:
 
 ```cmd
 cd /d D:\coding\SR-ToolBox\client
@@ -55,16 +68,19 @@ Open the Vite URL printed in the terminal (normally http://localhost:5173).
 
 ## Configuration
 
-Set environment variables in `server/.env`. Do not commit the real `.env` file. Use `.env.example` as a template.
+Set values in `server/.env`; do not commit the real `.env`.
 
 - `FRONTEND_URL`: primary frontend origin.
-- `EXTRA_CORS_ORIGINS`: optional comma-separated additional frontend origins.
-- `SOFFICE_PATH`: optional full path to LibreOffice when it is not available on PATH.
+- `EXTRA_CORS_ORIGINS`: comma-separated additional origins.
+- `SOFFICE_PATH`: optional LibreOffice executable path.
 - `DEBUG`: defaults to false.
 
-## Upload and privacy notes
+LibreOffice is required for Word, Excel and PowerPoint to PDF conversions. Tesseract is optional for OCR.
 
-- PDF endpoint accepts up to 20 files per request and 50 MB per file.
-- Files are written to a temporary work directory and removed after the response is sent.
-- Browser-based tools do not upload their text to the backend.
-- Only upload files you are authorized to process. Avoid using public/shared computers for sensitive documents.
+## Limits and safety
+
+- PDF and image endpoints: up to 50 MB per file.
+- Audio/video endpoints: up to 200 MB per file, maximum 10 inputs.
+- ZIP extraction checks for unsafe paths and applies file-count and expanded-size limits.
+- QR scanning uses the browser's BarcodeDetector API when supported.
+- Do not upload files you do not have permission to process.

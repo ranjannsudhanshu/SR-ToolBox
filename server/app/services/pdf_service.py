@@ -518,23 +518,27 @@ def pdf_to_word(source: Path, output: Path):
 
             elements.sort(key=lambda item: (item[0], item[3][0]))
 
-            if not elements:
+            has_extractable_text = any(item[1] == "text" for item in elements)
+            if not has_extractable_text:
                 ocr_text = _try_ocr(page)
-
                 if ocr_text:
-                    for paragraph_text in ocr_text.splitlines():
-                        if paragraph_text.strip():
-                            word.add_paragraph(paragraph_text.strip())
-                else:
+                    elements.append((0, "ocr", ocr_text, (0, 0, 0, 0)))
+                elif not elements:
                     word.add_paragraph(
                         "[No extractable text found. This page may be scanned. "
-                        "OCR requires Tesseract to be installed.]"
+                        "Install Tesseract OCR to recognize scanned pages.]"
                     )
-                continue
+
+            elements.sort(key=lambda item: (item[0], item[3][0]))
 
             for _, element_type, content, bbox in elements:
                 if element_type == "text":
                     _add_text_block(word, content, page.rect.width)
+
+                elif element_type == "ocr":
+                    for paragraph_text in content.splitlines():
+                        if paragraph_text.strip():
+                            word.add_paragraph(paragraph_text.strip())
 
                 elif element_type == "table":
                     _add_pdf_table(word, content)

@@ -6,7 +6,7 @@ import {
   Shield, Archive, QrCode, Layers, Zap, Globe2, Star,
   ChevronRight, Download, Link2, CheckCircle2, AlertCircle,
   Upload, LoaderCircle, Trash2, ArrowUp, ArrowDown,
-  Eye, RotateCcw, Files
+  Eye, RotateCcw, Files, Copy, Check
 } from "lucide-react";
 import "./App.css";
 
@@ -14,6 +14,19 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MAX_FILES = 20;
+
+const browserTools = new Set([
+  "Word Counter", "Character Counter", "Case Converter",
+  "Remove Duplicate Lines", "Text Sorter", "Find & Replace",
+  "Text Reverser", "Remove Extra Spaces", "Lorem Ipsum Generator",
+  "Text Diff Checker", "Text Cleaner", "Line Break Remover",
+  "JSON Formatter", "JSON Validator", "JSON Minifier",
+  "Base64 Encoder", "Base64 Decoder", "URL Encoder", "URL Decoder",
+  "HTML Entity Encoder", "HTML Formatter", "UUID Generator",
+  "JWT Decoder", "SHA-256 Generator", "SHA-512 Generator",
+  "Password Generator", "Password Strength Checker",
+  "Secure Random Generator", "Hash Identifier"
+]);
 
 const categories = [
   { name: "PDF Tools", icon: FileText, color: "blue", tools: [
@@ -174,6 +187,9 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState("");
   const [downloadStatus, setDownloadStatus] = useState("");
   const [downloadError, setDownloadError] = useState("");
+  const [browserInput, setBrowserInput] = useState("");
+  const [browserOutput, setBrowserOutput] = useState("");
+  const [browserError, setBrowserError] = useState("");
 
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -217,6 +233,9 @@ export default function App() {
     setVideoUrl("");
     setDownloadStatus("");
     setDownloadError("");
+    setBrowserInput("");
+    setBrowserOutput("");
+    setBrowserError("");
   }
 
   function closeTool() {
@@ -463,6 +482,82 @@ export default function App() {
     }
   }
 
+
+  async function runBrowserTool() {
+    const name = selectedTool?.name;
+    const value = browserInput;
+    setBrowserError("");
+    setBrowserOutput("");
+    try {
+      let result = "";
+      const bytes = new TextEncoder().encode(value);
+      const toBase64 = text => btoa(Array.from(new TextEncoder().encode(text), b => String.fromCharCode(b)).join(""));
+      const fromBase64 = text => new TextDecoder().decode(Uint8Array.from(atob(text.trim()), c => c.charCodeAt(0)));
+      const digest = async algorithm => {
+        const hash = await crypto.subtle.digest(algorithm, bytes);
+        return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+      };
+      switch (name) {
+        case "Word Counter":
+          result = `Words: ${(value.trim().match(/\\S+/g) || []).length}\\nCharacters: ${value.length}\\nCharacters (without spaces): ${value.replace(/\\s/g, "").length}\\nLines: ${value ? value.split(/\\r?\\n/).length : 0}`; break;
+        case "Character Counter":
+          result = `Characters: ${value.length}\\nCharacters (without spaces): ${value.replace(/\\s/g, "").length}\\nWords: ${(value.trim().match(/\\S+/g) || []).length}`; break;
+        case "Case Converter": result = value.toUpperCase() === value ? value.toLowerCase() : value.toUpperCase(); break;
+        case "Remove Duplicate Lines": result = [...new Set(value.split(/\\r?\\n/))].join("\\n"); break;
+        case "Text Sorter": result = value.split(/\\r?\\n/).sort((a,b) => a.localeCompare(b)).join("\\n"); break;
+        case "Find & Replace": {
+          const [find, ...replacement] = value.split("\\n");
+          if (!find) throw new Error("First line must contain the text to find. Second line onward is replacement text.");
+          result = value.slice(find.length + 1).replaceAll(find, replacement.join("\\n")); break;
+        }
+        case "Text Reverser": result = [...value].reverse().join(""); break;
+        case "Remove Extra Spaces": result = value.split(/\\r?\\n/).map(line => line.trim().replace(/\\s+/g, " ")).join("\\n"); break;
+        case "Lorem Ipsum Generator": result = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. ").repeat(20).trim(); break;
+        case "Text Diff Checker": {
+          const [a, ...b] = value.split("\\n---\\n");
+          if (!b.length) throw new Error("Separate the two texts with a line containing ---");
+          const left = a.split(/\\r?\\n/), right = b.join("\\n---\\n").split(/\\r?\\n/);
+          result = left.map((line,i) => line === right[i] ? `  ${line}` : `- ${line}\\n+ ${right[i] || ""}`).join("\\n"); break;
+        }
+        case "Text Cleaner": result = value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").replace(/\\t/g, " ").trim(); break;
+        case "Line Break Remover": result = value.replace(/\\s*\\r?\\n\\s*/g, " ").replace(/\\s+/g, " ").trim(); break;
+        case "JSON Formatter": result = JSON.stringify(JSON.parse(value), null, 2); break;
+        case "JSON Validator": JSON.parse(value); result = "Valid JSON ✓"; break;
+        case "JSON Minifier": result = JSON.stringify(JSON.parse(value)); break;
+        case "Base64 Encoder": result = toBase64(value); break;
+        case "Base64 Decoder": result = fromBase64(value); break;
+        case "URL Encoder": result = encodeURIComponent(value); break;
+        case "URL Decoder": result = decodeURIComponent(value); break;
+        case "HTML Entity Encoder": result = value.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); break;
+        case "HTML Formatter": result = value.replace(/>\\s*</g, ">\\n<").trim(); break;
+        case "UUID Generator": result = crypto.randomUUID(); break;
+        case "JWT Decoder": {
+          const parts = value.trim().split(".");
+          if (parts.length !== 3) throw new Error("Enter a valid three-part JWT.");
+          const payload = parts[1].replace(/-/g,"+").replace(/_/g,"/");
+          result = JSON.stringify(JSON.parse(fromBase64(payload + "=".repeat((4-payload.length%4)%4))), null, 2); break;
+        }
+        case "SHA-256 Generator": result = await digest("SHA-256"); break;
+        case "SHA-512 Generator": result = await digest("SHA-512"); break;
+        case "Password Generator": {
+          const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*_-+";
+          const random = crypto.getRandomValues(new Uint8Array(24));
+          result = Array.from(random, n => alphabet[n % alphabet.length]).join(""); break;
+        }
+        case "Password Strength Checker": {
+          const score = [value.length >= 12, /[a-z]/.test(value), /[A-Z]/.test(value), /\\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+          result = `Strength: ${["Very weak","Weak","Fair","Good","Strong","Excellent"][score]}\\nLength: ${value.length}\\nUse 12+ characters with upper/lowercase, numbers and symbols.`; break;
+        }
+        case "Secure Random Generator": result = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join(""); break;
+        case "Hash Identifier": result = /^[a-f0-9]{32}$/i.test(value.trim()) ? "Possible MD5 (128-bit)" : /^[a-f0-9]{40}$/i.test(value.trim()) ? "Possible SHA-1 (160-bit)" : /^[a-f0-9]{64}$/i.test(value.trim()) ? "Possible SHA-256 (256-bit)" : /^[a-f0-9]{128}$/i.test(value.trim()) ? "Possible SHA-512 (512-bit)" : "Unknown or unsupported hash format"; break;
+        default: throw new Error("This browser tool is not available.");
+      }
+      setBrowserOutput(result);
+    } catch (error) {
+      setBrowserError(error.message || "Unable to process this input.");
+    }
+  }
+
   function startDownload() {
     setDownloadError("");
     setDownloadStatus("");
@@ -704,7 +799,7 @@ export default function App() {
               <div className="tools-grid">
                 {filteredTools.map(tool => {
                   const Icon = tool.Icon;
-                  const isWorking = Boolean(pdfOperations[tool.name]);
+                  const isWorking = Boolean(pdfOperations[tool.name] || browserTools.has(tool.name));
 
                   return (
                     <article className="tool-card" key={tool.id}>
@@ -713,7 +808,7 @@ export default function App() {
                           <Icon size={22} />
                         </div>
                         <span className={isWorking ? "tool-status working" : "coming-soon"}>
-                          {isWorking ? "WORKING" : "IN ROADMAP"}
+                          {pdfOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER TOOL" : "IN ROADMAP"}
                         </span>
                       </div>
 
@@ -1102,9 +1197,18 @@ export default function App() {
                   Protected platform content and DRM bypass are not supported.
                 </div>
               </div>
+            ) : browserTools.has(selectedTool.name) ? (
+              <div className="browser-tool-panel">
+                <label htmlFor="browser-tool-input">Input</label>
+                <textarea id="browser-tool-input" rows={7} value={browserInput} onChange={event => setBrowserInput(event.target.value)} placeholder="Paste or type your text here..." />
+                <button className="download-button" onClick={runBrowserTool}><Zap size={17} /> Run {selectedTool.name}</button>
+                {browserError && <div className="download-message error"><AlertCircle size={17} /> {browserError}</div>}
+                {browserOutput && <div className="browser-output"><div className="review-heading"><Check size={18} /><strong>Result</strong><button type="button" onClick={() => navigator.clipboard.writeText(browserOutput)}><Copy size={15} /> Copy</button></div><pre>{browserOutput}</pre></div>}
+                <div className="download-notice"><ShieldCheck size={18} /> Runs locally in your browser. Input is not uploaded to the SR ToolBox server.</div>
+              </div>
             ) : (
               <div className="modal-status">
-                This tool is in the development roadmap. Backend integration has not been added yet.
+                This tool is not implemented yet. It is listed in the roadmap and is not marked as working.
               </div>
             )}
 

@@ -39,6 +39,16 @@ async def process_pdf(
     if operation not in supported:
         raise HTTPException(status_code=404, detail="Unknown PDF operation.")
 
+    allowed_extensions = {
+        "merge": {".pdf"}, "split": {".pdf"}, "compress": {".pdf"},
+        "rotate": {".pdf"}, "protect": {".pdf"}, "unlock": {".pdf"},
+        "watermark": {".pdf"}, "extract-pages": {".pdf"},
+        "remove-pages": {".pdf"}, "to-jpg": {".pdf"}, "to-png": {".pdf"},
+        "jpg-to-pdf": {".jpg", ".jpeg", ".png", ".webp"},
+        "pdf-to-pptx": {".pdf"}, "pptx-to-pdf": {".pptx", ".ppt"},
+        "pdf-to-word": {".pdf"}, "word-to-pdf": {".docx"},
+    }
+
     if not files:
         raise HTTPException(status_code=400, detail="Upload at least one file.")
 
@@ -54,11 +64,13 @@ async def process_pdf(
     try:
         # Save uploads in chunks instead of loading the entire file into RAM.
         for upload in files:
-            original_name = Path(upload.filename or "upload").name
+            # Normalize both Windows and POSIX separators before using the name.
+            original_name = (upload.filename or "upload").replace("\\\\", "/").split("/")[-1]
             extension = Path(original_name).suffix.lower()
 
-            if not extension:
-                raise ValueError("Uploaded file must have a file extension.")
+            if extension not in allowed_extensions[operation]:
+                allowed = ", ".join(sorted(allowed_extensions[operation]))
+                raise ValueError(f"Unsupported file type for this operation. Allowed: {allowed}.")
 
             file_path = workdir / f"{uuid.uuid4().hex}{extension}"
             total_size = 0
@@ -181,6 +193,7 @@ async def process_pdf(
                 output.suffix,
                 "application/octet-stream",
             ),
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
             background=BackgroundTask(
                 shutil.rmtree,
                 workdir,
@@ -194,9 +207,10 @@ async def process_pdf(
 
     except Exception as error:
         shutil.rmtree(workdir, ignore_errors=True)
+        # Keep stack traces, local paths and converter diagnostics out of API responses.
         raise HTTPException(
             status_code=500,
-            detail=f"Tool processing failed: {str(error)[:500]}",
+            detail="Processing failed. Check the file format or try a smaller file. If the issue continues, review the server log.",
         )
 
     finally:

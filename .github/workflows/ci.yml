@@ -43,4 +43,6 @@ jobs:
           pip install -r requirements.txt
       - name: Compile backend
         working-directory: server
-        run: python -m compileall -q app
+        run: |
+          python -m compileall -q app
+          python -c "from app.main import app; print('Registered API routes:', len(app.routes))"

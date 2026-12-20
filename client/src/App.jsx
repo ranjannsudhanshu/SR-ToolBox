@@ -1404,7 +1404,7 @@ export default function App() {
                   </div>
                 )}
                 {browserOutput && (
-                  <div className="browser-output"><strong>{selectedPdfConfig.endpoint === "archive" ? "Archive contents" : "Tool result"}</strong><pre>{browserOutput}</pre></div>
+                  <div className="browser-output"><strong>{selectedPdfConfig?.endpoint === "archive" ? "Archive contents" : "Tool result"}</strong><pre>{browserOutput}</pre></div>
                 )}
 
                 <div className="download-notice">

@@ -506,9 +506,11 @@ export default function App() {
         case "Remove Duplicate Lines": result = [...new Set(value.split(/\r?\n/))].join("\n"); break;
         case "Text Sorter": result = value.split(/\r?\n/).sort((a,b) => a.localeCompare(b)).join("\n"); break;
         case "Find & Replace": {
-          const [find, ...replacement] = value.split("\n");
-          if (!find) throw new Error("First line must contain the text to find. Second line onward is replacement text.");
-          result = value.slice(find.length + 1).replaceAll(find, replacement.join("\n")); break;
+          const sections = value.split("\n---\n");
+          if (sections.length < 2) throw new Error("Use this format: find text, then replacement text, then a line containing ---, then the text to edit.");
+          const [find, replacement, ...sourceParts] = sections;
+          if (!find) throw new Error("Enter the text to find before the --- separator.");
+          result = sourceParts.join("\n---\n").replaceAll(find, replacement); break;
         }
         case "Text Reverser": result = [...value].reverse().join(""); break;
         case "Remove Extra Spaces": result = value.split(/\r?\n/).map(line => line.trim().replace(/\s+/g, " ")).join("\n"); break;

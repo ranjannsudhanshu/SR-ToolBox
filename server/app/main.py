@@ -48,6 +48,7 @@ def health():
 @app.get("/api/v1/tools")
 def get_tools():
     tools = [
+        # PDF and Office
         ("merge", "Merge PDF", "PDF"), ("split", "Split PDF", "PDF"),
         ("compress", "Compress PDF", "PDF"), ("rotate", "Rotate PDF", "PDF"),
         ("protect", "Protect PDF", "PDF"), ("unlock", "Unlock PDF", "PDF"),
@@ -59,11 +60,32 @@ def get_tools():
         ("pdf-to-excel", "PDF to Excel", "PDF"), ("excel-to-pdf", "Excel to PDF", "PDF"),
         ("organize", "Organize PDF", "PDF"), ("sign", "Sign PDF", "PDF"),
         ("compare", "Compare PDF", "PDF"), ("repair", "Repair PDF", "PDF"),
-        ("image-resize", "Image Resizer", "Image"), ("image-compress", "Image Compressor", "Image"),
-        ("image-convert", "Image Converter", "Image"), ("image-to-pdf", "Image to PDF", "Image"),
+        # Image
+        ("image-compress", "Image Compressor", "Image"), ("image-resize", "Image Resizer", "Image"),
+        ("image-crop", "Image Cropper", "Image"), ("image-convert", "Image Converter", "Image"),
+        ("image-to-pdf", "Image to PDF", "Image"), ("image-rotate", "Rotate Image", "Image"),
+        ("image-flip", "Flip Image", "Image"), ("image-blur", "Blur Image", "Image"),
+        ("image-watermark", "Add Image Watermark", "Image"), ("image-metadata", "Image Metadata Viewer", "Image"),
+        # Archive and QR
         ("archive-create", "Create ZIP", "Archive"), ("archive-extract", "Extract ZIP", "Archive"),
-        ("qr-generate", "QR Code Generator", "QR"), ("barcode-generate", "Barcode Generator", "QR"),
-        ("video-compress", "Video Compressor", "Video"), ("audio-convert", "Audio Converter", "Audio"),
+        ("archive-list", "View ZIP Contents", "Archive"), ("archive-tar", "Extract TAR", "Archive"),
+        ("qr-generate", "QR Code Generator", "QR"), ("qr-scan", "QR Code Scanner", "QR"),
+        ("barcode-generate", "Barcode Generator", "QR"),
+        # Audio and video
+        ("video-compress", "Video Compressor", "Video"), ("video-convert", "Video Converter", "Video"),
+        ("video-trim", "Video Trimmer", "Video"), ("video-resize", "Video Resizer", "Video"),
+        ("video-gif", "Video to GIF", "Video"), ("video-audio", "Video to MP3", "Video"),
+        ("video-mute", "Mute Video", "Video"), ("video-merge", "Merge Videos", "Video"),
+        ("video-rotate", "Rotate Video", "Video"), ("video-thumbnail", "Video Thumbnail Extractor", "Video"),
+        ("audio-convert", "Audio Converter", "Audio"), ("audio-compress", "Audio Compressor", "Audio"),
+        ("audio-cut", "Audio Cutter", "Audio"), ("audio-merge", "Audio Merger", "Audio"),
+        ("audio-speed", "Change Audio Speed", "Audio"), ("audio-volume", "Audio Volume Changer", "Audio"),
+        # Document
+        ("word-viewer", "Word Viewer", "Document"), ("excel-viewer", "Excel Viewer", "Document"),
+        ("ppt-viewer", "PowerPoint Viewer", "Document"), ("word-html", "Word to HTML", "Document"),
+        ("html-word", "HTML to Word", "Document"), ("csv-excel", "CSV to Excel", "Document"),
+        ("excel-csv", "Excel to CSV", "Document"), ("csv-viewer", "CSV Viewer", "Document"),
+        ("markdown-pdf", "Markdown to PDF", "Document"), ("text-pdf", "Text to PDF", "Document"),
     ]
     return {
         "success": True,

@@ -499,28 +499,28 @@ export default function App() {
       };
       switch (name) {
         case "Word Counter":
-          result = `Words: ${(value.trim().match(/\\S+/g) || []).length}\\nCharacters: ${value.length}\\nCharacters (without spaces): ${value.replace(/\\s/g, "").length}\\nLines: ${value ? value.split(/\\r?\\n/).length : 0}`; break;
+          result = `Words: ${(value.trim().match(/\S+/g) || []).length}\nCharacters: ${value.length}\nCharacters (without spaces): ${value.replace(/\s/g, "").length}\nLines: ${value ? value.split(/\r?\n/).length : 0}`; break;
         case "Character Counter":
-          result = `Characters: ${value.length}\\nCharacters (without spaces): ${value.replace(/\\s/g, "").length}\\nWords: ${(value.trim().match(/\\S+/g) || []).length}`; break;
+          result = `Characters: ${value.length}\nCharacters (without spaces): ${value.replace(/\s/g, "").length}\nWords: ${(value.trim().match(/\S+/g) || []).length}`; break;
         case "Case Converter": result = value.toUpperCase() === value ? value.toLowerCase() : value.toUpperCase(); break;
-        case "Remove Duplicate Lines": result = [...new Set(value.split(/\\r?\\n/))].join("\\n"); break;
-        case "Text Sorter": result = value.split(/\\r?\\n/).sort((a,b) => a.localeCompare(b)).join("\\n"); break;
+        case "Remove Duplicate Lines": result = [...new Set(value.split(/\r?\n/))].join("\n"); break;
+        case "Text Sorter": result = value.split(/\r?\n/).sort((a,b) => a.localeCompare(b)).join("\n"); break;
         case "Find & Replace": {
-          const [find, ...replacement] = value.split("\\n");
+          const [find, ...replacement] = value.split("\n");
           if (!find) throw new Error("First line must contain the text to find. Second line onward is replacement text.");
-          result = value.slice(find.length + 1).replaceAll(find, replacement.join("\\n")); break;
+          result = value.slice(find.length + 1).replaceAll(find, replacement.join("\n")); break;
         }
         case "Text Reverser": result = [...value].reverse().join(""); break;
-        case "Remove Extra Spaces": result = value.split(/\\r?\\n/).map(line => line.trim().replace(/\\s+/g, " ")).join("\\n"); break;
+        case "Remove Extra Spaces": result = value.split(/\r?\n/).map(line => line.trim().replace(/\s+/g, " ")).join("\n"); break;
         case "Lorem Ipsum Generator": result = ("Lorem ipsum dolor sit amet, consectetur adipiscing elit. ").repeat(20).trim(); break;
         case "Text Diff Checker": {
-          const [a, ...b] = value.split("\\n---\\n");
+          const [a, ...b] = value.split("\n---\n");
           if (!b.length) throw new Error("Separate the two texts with a line containing ---");
-          const left = a.split(/\\r?\\n/), right = b.join("\\n---\\n").split(/\\r?\\n/);
-          result = left.map((line,i) => line === right[i] ? `  ${line}` : `- ${line}\\n+ ${right[i] || ""}`).join("\\n"); break;
+          const left = a.split(/\r?\n/), right = b.join("\n---\n").split(/\r?\n/);
+          result = left.map((line,i) => line === right[i] ? `  ${line}` : `- ${line}\n+ ${right[i] || ""}`).join("\n"); break;
         }
-        case "Text Cleaner": result = value.replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, "").replace(/\\t/g, " ").trim(); break;
-        case "Line Break Remover": result = value.replace(/\\s*\\r?\\n\\s*/g, " ").replace(/\\s+/g, " ").trim(); break;
+        case "Text Cleaner": result = value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/\t/g, " ").trim(); break;
+        case "Line Break Remover": result = value.replace(/\s*\r?\n\s*/g, " ").replace(/\s+/g, " ").trim(); break;
         case "JSON Formatter": result = JSON.stringify(JSON.parse(value), null, 2); break;
         case "JSON Validator": JSON.parse(value); result = "Valid JSON ✓"; break;
         case "JSON Minifier": result = JSON.stringify(JSON.parse(value)); break;
@@ -529,7 +529,7 @@ export default function App() {
         case "URL Encoder": result = encodeURIComponent(value); break;
         case "URL Decoder": result = decodeURIComponent(value); break;
         case "HTML Entity Encoder": result = value.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); break;
-        case "HTML Formatter": result = value.replace(/>\\s*</g, ">\\n<").trim(); break;
+        case "HTML Formatter": result = value.replace(/>\s*</g, ">\n<").trim(); break;
         case "UUID Generator": result = crypto.randomUUID(); break;
         case "JWT Decoder": {
           const parts = value.trim().split(".");
@@ -545,8 +545,8 @@ export default function App() {
           result = Array.from(random, n => alphabet[n % alphabet.length]).join(""); break;
         }
         case "Password Strength Checker": {
-          const score = [value.length >= 12, /[a-z]/.test(value), /[A-Z]/.test(value), /\\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
-          result = `Strength: ${["Very weak","Weak","Fair","Good","Strong","Excellent"][score]}\\nLength: ${value.length}\\nUse 12+ characters with upper/lowercase, numbers and symbols.`; break;
+          const score = [value.length >= 12, /[a-z]/.test(value), /[A-Z]/.test(value), /\d/.test(value), /[^A-Za-z0-9]/.test(value)].filter(Boolean).length;
+          result = `Strength: ${["Very weak","Weak","Fair","Good","Strong","Excellent"][score]}\nLength: ${value.length}\nUse 12+ characters with upper/lowercase, numbers and symbols.`; break;
         }
         case "Secure Random Generator": result = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join(""); break;
         case "Hash Identifier": result = /^[a-f0-9]{32}$/i.test(value.trim()) ? "Possible MD5 (128-bit)" : /^[a-f0-9]{40}$/i.test(value.trim()) ? "Possible SHA-1 (160-bit)" : /^[a-f0-9]{64}$/i.test(value.trim()) ? "Possible SHA-256 (256-bit)" : /^[a-f0-9]{128}$/i.test(value.trim()) ? "Possible SHA-512 (512-bit)" : "Unknown or unsupported hash format"; break;

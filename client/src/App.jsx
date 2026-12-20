@@ -198,6 +198,22 @@ const avOperations = {
   "Audio Volume Changer": { endpoint: "av", operation: "audio-volume", accept: "audio/*", volume: true }
 };
 
+
+const documentOperations = {
+  "Word Viewer": { endpoint: "document", operation: "word-viewer", accept: ".docx" },
+  "Excel Viewer": { endpoint: "document", operation: "excel-viewer", accept: ".xlsx" },
+  "PowerPoint Viewer": { endpoint: "document", operation: "powerpoint-viewer", accept: ".pptx" },
+  "Word to HTML": { endpoint: "document", operation: "word-to-html", accept: ".docx" },
+  "HTML to Word": { endpoint: "document", operation: "html-to-word", accept: ".html,.htm" },
+  "CSV to Excel": { endpoint: "document", operation: "csv-to-excel", accept: ".csv" },
+  "Excel to CSV": { endpoint: "document", operation: "excel-to-csv", accept: ".xlsx" },
+  "CSV Viewer": { endpoint: "document", operation: "csv-viewer", accept: ".csv" },
+  "Markdown to PDF": { endpoint: "document", operation: "markdown-to-pdf", accept: ".md,.markdown" },
+  "Text to PDF": { endpoint: "document", operation: "text-to-pdf", accept: ".txt" },
+  "Document Word Counter": { endpoint: "document", operation: "document-word-counter", accept: ".docx,.pdf,.txt" },
+  "Compare Documents": { endpoint: "document", operation: "compare-documents", accept: ".docx,.pdf,.txt", multiple: true }
+};
+
 const allTools = categories.flatMap(category =>
   category.tools.map((name, index) => ({
     id: `${category.name}-${index}`,
@@ -223,6 +239,14 @@ function formatSize(bytes) {
 function getOutputExtension(operation, endpoint = "pdf") {
   if (endpoint === "archive") return operation === "list" ? "json" : "zip";
   if (["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (endpoint === "document") {
+    if (operation === "word-to-html") return "html";
+    if (operation === "html-to-word") return "docx";
+    if (operation === "csv-to-excel") return "xlsx";
+    if (operation === "excel-to-csv") return "csv";
+    if (operation.endsWith("to-pdf")) return "pdf";
+    return "json";
+  }
   if (endpoint === "av") {
     if (operation === "video-to-gif") return "gif";
     if (operation === "gif-to-video") return "mp4";
@@ -302,7 +326,7 @@ export default function App() {
   const popularTools = allTools.filter(tool => popularNames.includes(tool.name));
 
   const selectedPdfConfig = selectedTool
-    ? (pdfOperations[selectedTool.name] || imageOperations[selectedTool.name] || archiveOperations[selectedTool.name] || avOperations[selectedTool.name])
+    ? (pdfOperations[selectedTool.name] || imageOperations[selectedTool.name] || archiveOperations[selectedTool.name] || avOperations[selectedTool.name] || documentOperations[selectedTool.name])
     : null;
 
   const isDownloader =
@@ -463,6 +487,7 @@ export default function App() {
     if (selectedPdfConfig.endpoint === "av" && selectedPdfConfig.dimensions && (!imageWidth || !imageHeight)) return "Enter both video width and height.";
     if (selectedPdfConfig.timeRange && (!startTime.trim() || !endTime.trim())) return "Enter start and end times.";
     if (selectedPdfConfig.operation === "audio-merge" && files.length < 2) return "Select at least two audio files.";
+    if (selectedPdfConfig.operation === "compare-documents" && files.length !== 2) return "Select exactly two documents to compare.";
     if (selectedPdfConfig.crop && (!cropWidth || !cropHeight)) return "Enter crop width and height.";
     if (selectedPdfConfig.password && !password.trim()) {
       return "Please enter the PDF password.";
@@ -574,7 +599,7 @@ export default function App() {
         throw new Error(message);
       }
 
-      if (selectedPdfConfig.operation === "list" || ["metadata", "color"].includes(selectedPdfConfig.operation)) {
+      if (selectedPdfConfig.operation === "list" || ["metadata", "color", "word-viewer", "excel-viewer", "powerpoint-viewer", "csv-viewer", "document-word-counter", "compare-documents"].includes(selectedPdfConfig.operation)) {
         const data = await response.json();
         if (selectedPdfConfig.operation === "list") {
           setBrowserOutput(data.files.map((name, index) => `${index + 1}. ${name}`).join("\n") || "This ZIP archive is empty.");
@@ -1000,7 +1025,7 @@ export default function App() {
               <div className="tools-grid">
                 {filteredTools.map(tool => {
                   const Icon = tool.Icon;
-                  const isWorking = Boolean(pdfOperations[tool.name] || imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] || browserTools.has(tool.name));
+                  const isWorking = Boolean(pdfOperations[tool.name] || imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] || documentOperations[tool.name] || browserTools.has(tool.name));
 
                   return (
                     <article className="tool-card" key={tool.id}>
@@ -1009,7 +1034,7 @@ export default function App() {
                           <Icon size={22} />
                         </div>
                         <span className={isWorking ? "tool-status working" : "coming-soon"}>
-                          {pdfOperations[tool.name] ? "SERVER TOOL" : imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER / API" : "IN ROADMAP"}
+                          {pdfOperations[tool.name] ? "SERVER TOOL" : imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] || documentOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER / API" : "IN ROADMAP"}
                         </span>
                       </div>
 

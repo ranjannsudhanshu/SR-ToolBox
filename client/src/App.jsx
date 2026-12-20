@@ -305,6 +305,7 @@ export default function App() {
   const [browserInput, setBrowserInput] = useState("");
   const [browserOutput, setBrowserOutput] = useState("");
   const [browserError, setBrowserError] = useState("");
+  const [browserRunning, setBrowserRunning] = useState(false);
 
   const filteredTools = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -659,6 +660,7 @@ export default function App() {
     const value = browserInput;
     setBrowserError("");
     setBrowserOutput("");
+    setBrowserRunning(true);
     if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
     setQrImageUrl("");
     try {
@@ -749,7 +751,17 @@ export default function App() {
           if (!qrText.trim()) throw new Error("Enter text to encode first.");
           const data = new FormData(); data.append("text", qrText);
           const endpoint = name === "Barcode Generator" ? "barcode" : "generate";
-          const response = await fetch(`${API_BASE}/api/v1/qr/${endpoint}`, { method: "POST", body: data });
+          const controller = new AbortController();
+          const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+          let response;
+          try {
+            response = await fetch(`${API_BASE}/api/v1/qr/${endpoint}`, { method: "POST", body: data, signal: controller.signal });
+          } catch (requestError) {
+            if (requestError.name === "AbortError") throw new Error("Generation timed out after 30 seconds. Check that the SR ToolBox backend is running.");
+            throw new Error(`Cannot reach SR ToolBox backend at ${API_BASE}. Start the backend and try again.`);
+          } finally {
+            window.clearTimeout(timeoutId);
+          }
           if (!response.ok) throw new Error((await response.json()).detail || "QR generation failed.");
           const blob = await response.blob();
           if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
@@ -761,6 +773,8 @@ export default function App() {
       setBrowserOutput(result);
     } catch (error) {
       setBrowserError(error.message || "Unable to process this input.");
+    } finally {
+      setBrowserRunning(false);
     }
   }
 
@@ -1470,9 +1484,10 @@ export default function App() {
               <div className="browser-tool-panel">
                 <label htmlFor="browser-tool-input">Input</label>
                 <textarea id="browser-tool-input" rows={7} value={browserInput} onChange={event => setBrowserInput(event.target.value)} placeholder="Paste or type your text here..." />
-                <button className="download-button" onClick={runBrowserTool}><Zap size={17} /> Run {selectedTool.name}</button>
+                <button className="download-button" onClick={runBrowserTool} disabled={browserRunning}>{browserRunning ? <><LoaderCircle size={17} className="spin" /> Generating...</> : <><Zap size={17} /> Run {selectedTool.name}</>}</button>
+                {browserRunning && <div className="download-notice">Your {selectedTool.name === "Barcode Generator" ? "barcode" : "result"} is being generated. Please wait...</div>}
                 {browserError && <div className="download-message error"><AlertCircle size={17} /> {browserError}</div>}
-                {qrImageUrl && <div className="qr-preview"><img src={qrImageUrl} alt="Generated QR code" /><a href={qrImageUrl} download="sr-toolbox-qr.png">Download QR code</a></div>}
+                {qrImageUrl && <div className="qr-preview"><img src={qrImageUrl} alt={selectedTool.name === "Barcode Generator" ? "Generated barcode" : "Generated QR code"} /><a href={qrImageUrl} download={selectedTool.name === "Barcode Generator" ? "sr-toolbox-barcode.png" : "sr-toolbox-qr.png"}>Download {selectedTool.name === "Barcode Generator" ? "barcode" : "QR code"}</a></div>}
                 {browserOutput && <div className="browser-output"><div className="review-heading"><Check size={18} /><strong>Result</strong><button type="button" onClick={() => navigator.clipboard.writeText(browserOutput)}><Copy size={15} /> Copy</button></div><pre>{browserOutput}</pre></div>}
                 <div className="download-notice"><ShieldCheck size={18} /> Runs locally in your browser unless this tool needs the SR ToolBox QR API.</div>
               </div>

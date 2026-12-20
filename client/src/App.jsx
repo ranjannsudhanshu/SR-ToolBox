@@ -126,6 +126,12 @@ const pdfOperations = {
   "Split PDF": { operation: "split", accept: ".pdf" },
   "Compress PDF": { operation: "compress", accept: ".pdf" },
   "PDF to Word": { operation: "pdf-to-word", accept: ".pdf" },
+  "PDF to Excel": { operation: "pdf-to-excel", accept: ".pdf" },
+  "Excel to PDF": { operation: "excel-to-pdf", accept: ".xlsx,.xls" },
+  "Organize PDF": { operation: "organize", accept: ".pdf", pages: true },
+  "Sign PDF": { operation: "sign", accept: ".pdf", watermark: true },
+  "Compare PDF": { operation: "compare", accept: ".pdf", multiple: true },
+  "Repair PDF": { operation: "repair", accept: ".pdf" },
   "Word to PDF": { operation: "word-to-pdf", accept: ".docx" },
   "PDF to JPG": { operation: "to-jpg", accept: ".pdf" },
   "JPG to PDF": { operation: "jpg-to-pdf", accept: ".jpg,.jpeg,.png,.webp", multiple: true },
@@ -200,6 +206,8 @@ function getOutputExtension(operation, endpoint = "pdf") {
   }
   if (operation === "pdf-to-pptx") return "pptx";
   if (operation === "pdf-to-word") return "docx";
+  if (operation === "pdf-to-excel") return "xlsx";
+  if (operation === "compare") return "txt";
   return "pdf";
 }
 
@@ -400,6 +408,9 @@ export default function App() {
 
     if (selectedPdfConfig.operation === "merge" && files.length < 2) {
       return "Add at least two PDF files to merge.";
+    }
+    if (selectedPdfConfig.operation === "compare" && files.length !== 2) {
+      return "Select exactly two PDF files to compare.";
     }
 
     if (selectedPdfConfig.dimensions && !imageWidth && !imageHeight) return "Enter a target width or height.";

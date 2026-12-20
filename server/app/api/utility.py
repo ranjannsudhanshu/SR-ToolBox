@@ -229,3 +229,24 @@ async def generate_qr(text: str = Form(...), box_size: int = Form(10), border: i
         return StreamingResponse(stream, media_type="image/png", headers={"Content-Disposition": 'attachment; filename="sr-toolbox-qr.png"', "Cache-Control":"no-store"})
     except ImportError:
         raise HTTPException(503, "QR generation dependency is not installed on the server.")
+
+
+
+@router.post("/api/v1/qr/barcode")
+async def generate_barcode(text: str = Form(...)):
+    value = text.strip()
+    if not value or len(value) > 120:
+        raise HTTPException(400, "Enter barcode text up to 120 characters.")
+    try:
+        import barcode
+        from barcode.writer import ImageWriter
+        kind = barcode.get("code128", value, writer=ImageWriter())
+        stream = io.BytesIO()
+        kind.write(stream, options={"module_width": 0.3, "module_height": 18, "quiet_zone": 4, "font_size": 10})
+        stream.seek(0)
+        return StreamingResponse(stream, media_type="image/png",
+            headers={"Content-Disposition": 'attachment; filename="sr-toolbox-barcode.png"', "Cache-Control":"no-store"})
+    except ImportError:
+        raise HTTPException(503, "Barcode generation dependency is not installed on the server.")
+    except Exception:
+        raise HTTPException(400, "Could not generate a barcode. Check the input and try again.")

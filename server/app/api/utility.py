@@ -57,7 +57,7 @@ async def process_image(
     crop_width: int = Form(0),
     crop_height: int = Form(0),
 ):
-    supported = {"compress", "resize", "crop", "convert", "rotate", "flip", "blur", "watermark", "to-pdf", "metadata", "color"}
+    supported = {"compress", "resize", "crop", "convert", "to-webp", "rotate", "flip", "blur", "watermark", "to-pdf", "metadata", "color"}
     if operation not in supported:
         raise HTTPException(404, "Unknown image operation.")
     if not files or len(files) > MAX_FILES:
@@ -126,9 +126,11 @@ async def process_image(
                           watermark_text[:120], fill=(255, 255, 255, 190), stroke_width=1, stroke_fill=(0,0,0,160), font=font)
                 image = Image.alpha_composite(image, layer)
             output = work / "result"
-            fmt = "JPEG" if operation == "compress" else ("PNG" if operation == "convert" and source.suffix.lower() == ".png" else "WEBP")
+            fmt = "JPEG" if operation == "compress" else "WEBP"
             if operation == "convert":
                 fmt = "PNG" if source.suffix.lower() in {".jpg", ".jpeg", ".webp"} else "JPEG"
+            if operation == "to-webp":
+                fmt = "WEBP"
             if operation == "compress":
                 fmt = "JPEG" if image.mode not in {"RGBA", "LA"} else "WEBP"
             if fmt == "JPEG" and image.mode not in {"RGB", "L"}:

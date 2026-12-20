@@ -33,7 +33,8 @@ async def process_pdf(
         "extract-pages", "remove-pages",
         "to-jpg", "to-png", "jpg-to-pdf",
         "pdf-to-pptx", "pptx-to-pdf",
-        "pdf-to-word", "word-to-pdf",
+        "pdf-to-word", "word-to-pdf", "pdf-to-excel", "excel-to-pdf",
+        "organize", "sign", "compare", "repair",
     }
 
     if operation not in supported:
@@ -170,6 +171,32 @@ async def process_pdf(
             output = output.with_suffix(".pdf")
             pdf_service.word_to_pdf(source, output)
 
+        elif operation == "pdf-to-excel":
+            output = output.with_suffix(".xlsx")
+            pdf_service.pdf_to_excel(source, output)
+
+        elif operation == "excel-to-pdf":
+            output = output.with_suffix(".pdf")
+            pdf_service.excel_to_pdf(source, output)
+
+        elif operation == "organize":
+            output = output.with_suffix(".pdf")
+            pdf_service.organize_pdf(source, output, pages)
+
+        elif operation == "sign":
+            output = output.with_suffix(".pdf")
+            pdf_service.sign_pdf(source, output, watermark_text)
+
+        elif operation == "compare":
+            if len(saved_files) != 2:
+                raise ValueError("Select exactly two PDF files to compare.")
+            output = output.with_suffix(".txt")
+            pdf_service.compare_pdfs(saved_files[0], saved_files[1], output)
+
+        elif operation == "repair":
+            output = output.with_suffix(".pdf")
+            pdf_service.repair_pdf(source, output)
+
         if not output.exists() or output.stat().st_size == 0:
             raise RuntimeError("Processing did not produce a valid output file.")
 
@@ -184,6 +211,8 @@ async def process_pdf(
                 "wordprocessingml.document"
             ),
             ".zip": "application/zip",
+            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".txt": "text/plain; charset=utf-8",
         }
 
         return FileResponse(

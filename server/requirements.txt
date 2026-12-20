@@ -12,3 +12,4 @@ pytesseract
 qrcode[pil]
 openpyxl
 python-barcode[images]
+imageio-ffmpeg

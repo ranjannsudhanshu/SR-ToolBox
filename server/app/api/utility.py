@@ -2,6 +2,7 @@ import io
 import json
 import shutil
 import tempfile
+import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
@@ -152,7 +153,7 @@ async def process_image(
 
 @router.post("/api/v1/archive/{operation}")
 async def process_archive(operation: str, files: list[UploadFile] = File(...)):
-    if operation not in {"create", "extract", "list"}:
+    if operation not in {"create", "extract", "list", "extract-tar"}:
         raise HTTPException(404, "Unknown archive operation.")
     if not files or len(files) > MAX_FILES:
         raise HTTPException(400, f"Upload between 1 and {MAX_FILES} files.")
@@ -168,7 +169,40 @@ async def process_archive(operation: str, files: list[UploadFile] = File(...)):
             return FileResponse(output, filename="sr-toolbox-archive.zip", media_type="application/zip",
                                 background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
         if len(files) != 1:
-            raise HTTPException(400, "Select one ZIP file.")
+            raise HTTPException(400, "Select one archive file.")
+        if operation == "extract-tar":
+            archive_path = await save_upload(files[0], work, {".tar", ".gz", ".tgz"})
+            outdir = work / "extracted"
+            outdir.mkdir()
+            try:
+                with tarfile.open(archive_path, "r:*") as tar:
+                    members = tar.getmembers()
+                    if len(members) > 5000 or sum(m.size for m in members if m.isfile()) > 250 * 1024 * 1024:
+                        raise ValueError("Archive exceeds safe extraction limits.")
+                    safe_members = []
+                    for member in members:
+                        p = PurePosixPath(member.name.replace("\\\\", "/"))
+                        if p.is_absolute() or ".." in p.parts or not (member.isfile() or member.isdir()):
+                            continue
+                        safe_members.append((member, p))
+                    for member, p in safe_members:
+                        if member.isdir():
+                            continue
+                        dest = outdir.joinpath(*p.parts)
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        source = tar.extractfile(member)
+                        if source:
+                            with source, dest.open("wb") as target:
+                                shutil.copyfileobj(source, target)
+                output = work / "extracted-tar-files.zip"
+                with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as z:
+                    for path in outdir.rglob("*"):
+                        if path.is_file():
+                            z.write(path, path.relative_to(outdir).as_posix())
+                return FileResponse(output, filename="sr-toolbox-tar-extracted.zip", media_type="application/zip",
+                    background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
+            except (tarfile.TarError, OSError):
+                raise ValueError("This file is not a valid TAR archive.")
         archive_path = await save_upload(files[0], work, {".zip"})
         try:
             with zipfile.ZipFile(archive_path) as z:

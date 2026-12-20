@@ -579,6 +579,8 @@ export default function App() {
     const value = browserInput;
     setBrowserError("");
     setBrowserOutput("");
+    if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
+    setQrImageUrl("");
     try {
       let result = "";
       const bytes = new TextEncoder().encode(value);
@@ -657,7 +659,7 @@ export default function App() {
           const matches = [...split.slice(1).join("\\n").matchAll(regex)].map(m => m[0]);
           result = matches.length ? `Found ${matches.length} match(es):\\n${matches.join("\\n")} ` : "No matches found."; break;
         }
-        case "QR Code Generator": case "URL QR Generator": case "Wi-Fi QR Generator": {
+        case "QR Code Generator": case "URL QR Generator": case "Wi-Fi QR Generator": case "Barcode Generator": {
           let qrText = value;
           if (name === "Wi-Fi QR Generator" && !value.startsWith("WIFI:")) throw new Error("Enter Wi-Fi QR data as WIFI:T:WPA;S:network-name;P:password;;");
           if (name === "URL QR Generator") {
@@ -672,7 +674,7 @@ export default function App() {
           const blob = await response.blob();
           if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
           setQrImageUrl(URL.createObjectURL(blob));
-          result = "QR code generated. Use the image preview to download it."; break;
+          result = name === "Barcode Generator" ? "Barcode generated. Use the image preview to download it." : "QR code generated. Use the image preview to download it."; break;
         }
         default: throw new Error("This browser tool is not available.");
       }

@@ -1331,3 +1331,15 @@ button {
 .browser-output .review-heading { display:flex; align-items:center; gap:8px; color:#315fe0; }
 .browser-output .review-heading button { margin-left:auto; display:flex; align-items:center; gap:5px; border:1px solid #dce4f4; border-radius:7px; padding:6px 9px; background:white; color:#405579; font-size:11px; }
 .browser-output pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; color:#25334d; font:12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; margin:12px 0 0; }
+
+
+/* Image and archive processing controls */
+.option-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+.option-grid label, .tool-option { display:flex; flex-direction:column; gap:7px; color:#3d4b66; font-size:12px; font-weight:650; }
+.option-grid input { width:100%; min-width:0; border:1px solid #dfe5ef; border-radius:9px; padding:10px 11px; color:#24324b; background:#fff; outline:none; }
+.option-grid input:focus { border-color:#7189e8; box-shadow:0 0 0 3px #7189e81c; }
+.tool-option input[type="range"] { width:100%; accent-color:#536fe2; }
+.qr-preview { display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px; border:1px solid #e1e7f1; border-radius:12px; background:#fbfcff; }
+.qr-preview img { width:min(240px,100%); aspect-ratio:1; object-fit:contain; image-rendering:pixelated; }
+.qr-preview a { color:#435ed1; font-size:13px; font-weight:700; text-decoration:none; }
+@media (max-width:520px) { .option-grid { grid-template-columns:1fr; } }

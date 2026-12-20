@@ -600,3 +600,103 @@ def word_to_pdf(source: Path, output: Path):
 
     if generated != output:
         shutil.move(str(generated), str(output))
+
+
+def organize_pdf(source: Path, output: Path, page_order: str):
+    validate_file(source, {".pdf"})
+    reader = PdfReader(str(source))
+    if reader.is_encrypted:
+        raise ValueError("Unlock this PDF before organizing pages.")
+    order = parse_pages(page_order, len(reader.pages))
+    if len(order) != len(reader.pages) or set(order) != set(range(1, len(reader.pages) + 1)):
+        raise ValueError(f"Enter every page exactly once, for example 3,1,2. This PDF has {len(reader.pages)} pages.")
+    writer = PdfWriter()
+    for page_number in order:
+        writer.add_page(reader.pages[page_number - 1])
+    with output.open("wb") as stream:
+        writer.write(stream)
+
+
+def sign_pdf(source: Path, output: Path, signature: str):
+    if not signature.strip():
+        raise ValueError("Enter the signature text.")
+    # This adds a visible text signature; it is not a certificate-backed digital signature.
+    watermark_pdf(source, output, signature.strip()[:100])
+
+
+def compare_pdfs(first: Path, second: Path, output: Path):
+    validate_file(first, {".pdf"})
+    validate_file(second, {".pdf"})
+    a = pymupdf.open(first)
+    b = pymupdf.open(second)
+    try:
+        lines = ["SR ToolBox PDF comparison report", "=" * 36,
+                 f"First PDF pages: {a.page_count}", f"Second PDF pages: {b.page_count}", ""]
+        max_pages = max(a.page_count, b.page_count)
+        for index in range(max_pages):
+            left = a[index].get_text("text").strip() if index < a.page_count else "[Page missing]"
+            right = b[index].get_text("text").strip() if index < b.page_count else "[Page missing]"
+            if left != right:
+                lines.extend([f"PAGE {index + 1}: DIFFERENT", "-" * 20,
+                              "FIRST:", left[:5000], "", "SECOND:", right[:5000], ""])
+        if len(lines) == 5:
+            lines.append("No text differences detected. Visual-only differences may not be represented.")
+        output.write_text("\n".join(lines), encoding="utf-8")
+    finally:
+        a.close()
+        b.close()
+
+
+def repair_pdf(source: Path, output: Path):
+    validate_file(source, {".pdf"})
+    document = pymupdf.open(source)
+    try:
+        if document.is_encrypted:
+            raise ValueError("Unlock this PDF before attempting repair.")
+        document.save(output, garbage=4, clean=True, deflate=True)
+    finally:
+        document.close()
+
+
+def pdf_to_excel(source: Path, output: Path):
+    validate_file(source, {".pdf"})
+    from openpyxl import Workbook
+    document = pymupdf.open(source)
+    workbook = Workbook()
+    workbook.remove(workbook.active)
+    try:
+        for page_index, page in enumerate(document, start=1):
+            sheet = workbook.create_sheet(title=f"Page {page_index}"[:31])
+            try:
+                tables = page.find_tables().tables
+            except Exception:
+                tables = []
+            if tables:
+                for table in tables:
+                    for row in table.extract():
+                        sheet.append([str(value or "") for value in row])
+                    sheet.append([])
+            else:
+                for line in page.get_text("text", sort=True).splitlines():
+                    if line.strip():
+                        sheet.append([line.strip()])
+            if sheet.max_row == 1 and sheet.max_column == 1 and sheet["A1"].value is None:
+                sheet["A1"] = "No extractable text or tables found on this page."
+        workbook.save(output)
+    finally:
+        document.close()
+
+
+def excel_to_pdf(source: Path, output: Path):
+    validate_file(source, {".xlsx", ".xls"})
+    if not (Path(SOFFICE).is_file() or shutil.which(SOFFICE)):
+        raise RuntimeError("LibreOffice not found. Install it or set SOFFICE_PATH in the server environment.")
+    result = subprocess.run(
+        [SOFFICE, "--headless", "--convert-to", "pdf", "--outdir", str(output.parent), str(source)],
+        capture_output=True, text=True, timeout=300, check=False,
+    )
+    generated = output.parent / f"{source.stem}.pdf"
+    if result.returncode != 0 or not generated.exists():
+        raise RuntimeError("Excel to PDF conversion failed. " + (result.stderr[-500:] if result.stderr else result.stdout[-500:]))
+    if generated != output:
+        shutil.move(str(generated), str(output))

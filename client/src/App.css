@@ -1320,3 +1320,14 @@ button {
     height: 27px;
   }
 }
+
+
+/* Browser-based utility tools */
+.browser-tool-panel { display: flex; flex-direction: column; gap: 12px; }
+.browser-tool-panel > label { color: #33415c; font-size: 12px; font-weight: 700; }
+.browser-tool-panel textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid #dfe5ef; border-radius: 10px; padding: 13px; color: #24324b; background: #fbfcff; outline: none; font: 12px/1.6 'DM Sans', sans-serif; }
+.browser-tool-panel textarea:focus { border-color: #7189e8; box-shadow: 0 0 0 3px #7189e81c; }
+.browser-output { border: 1px solid #dfe8fa; border-radius: 10px; padding: 13px; background: #f7f9ff; min-width: 0; }
+.browser-output .review-heading { display:flex; align-items:center; gap:8px; color:#315fe0; }
+.browser-output .review-heading button { margin-left:auto; display:flex; align-items:center; gap:5px; border:1px solid #dce4f4; border-radius:7px; padding:6px 9px; background:white; color:#405579; font-size:11px; }
+.browser-output pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; color:#25334d; font:12px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; margin:12px 0 0; }

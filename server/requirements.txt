@@ -10,3 +10,4 @@ pillow
 reportlab
 pytesseract
 qrcode[pil]
+openpyxl

@@ -27,7 +27,7 @@ const browserTools = new Set([
   "Password Generator", "Password Strength Checker",
   "Secure Random Generator", "Hash Identifier", "XML Formatter", "QR Code Scanner",
   "CSS Formatter", "JavaScript Formatter", "Regex Tester", "QR Code Generator",
-  "URL QR Generator", "Wi-Fi QR Generator"
+  "URL QR Generator", "Wi-Fi QR Generator", "Barcode Generator"
 ]);
 
 const categories = [
@@ -199,6 +199,7 @@ function getOutputExtension(operation, endpoint = "pdf") {
   if (endpoint === "archive" || ["split", "to-jpg", "to-png"].includes(operation)) return "zip";
   if (endpoint === "image") {
     if (operation === "to-pdf") return "pdf";
+    if (["metadata", "color"].includes(operation)) return "json";
     if (operation === "to-png") return "png";
     if (operation === "to-jpg") return "jpg";
     if (operation === "convert") return "png or jpg";
@@ -659,8 +660,14 @@ export default function App() {
         case "QR Code Generator": case "URL QR Generator": case "Wi-Fi QR Generator": {
           let qrText = value;
           if (name === "Wi-Fi QR Generator" && !value.startsWith("WIFI:")) throw new Error("Enter Wi-Fi QR data as WIFI:T:WPA;S:network-name;P:password;;");
+          if (name === "URL QR Generator") {
+            try { const url = new URL(value); if (!["http:", "https:"].includes(url.protocol)) throw new Error(); }
+            catch { throw new Error("Enter a valid HTTP or HTTPS URL."); }
+          }
+          if (!qrText.trim()) throw new Error("Enter text to encode first.");
           const data = new FormData(); data.append("text", qrText);
-          const response = await fetch(`${API_BASE}/api/v1/qr/generate`, { method: "POST", body: data });
+          const endpoint = name === "Barcode Generator" ? "barcode" : "generate";
+          const response = await fetch(`${API_BASE}/api/v1/qr/${endpoint}`, { method: "POST", body: data });
           if (!response.ok) throw new Error((await response.json()).detail || "QR generation failed.");
           const blob = await response.blob();
           if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);

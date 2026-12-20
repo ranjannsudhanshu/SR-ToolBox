@@ -8,7 +8,8 @@ from uuid import uuid4
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from PIL import Image, ImageOps, ImageDraw, ImageFont
+from starlette.background import BackgroundTask
+from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageFilter
 
 router = APIRouter(tags=["Image, Archive and QR Tools"])
 MAX_FILE = 50 * 1024 * 1024
@@ -56,7 +57,7 @@ async def process_image(
     crop_width: int = Form(0),
     crop_height: int = Form(0),
 ):
-    supported = {"compress", "resize", "crop", "convert", "rotate", "flip", "watermark", "to-pdf", "metadata", "color"}
+    supported = {"compress", "resize", "crop", "convert", "rotate", "flip", "blur", "watermark", "to-pdf", "metadata", "color"}
     if operation not in supported:
         raise HTTPException(404, "Unknown image operation.")
     if not files or len(files) > MAX_FILES:
@@ -80,18 +81,18 @@ async def process_image(
                 raise ValueError("No valid images were uploaded.")
             pages[0].save(output, "PDF", save_all=True, append_images=pages[1:])
             return FileResponse(output, filename="images.pdf", media_type="application/pdf",
-                background=None, headers={"Cache-Control":"no-store"})
+                background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
         source = paths[0]
         with Image.open(source) as original:
             image = ImageOps.exif_transpose(original)
             if operation == "metadata":
                 data = {"filename": files[0].filename, "format": image.format, "width": image.width,
                         "height": image.height, "mode": image.mode, "has_transparency": "A" in image.getbands()}
-                return JSONResponse(data)
+                return JSONResponse(data, background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
             if operation == "color":
                 rgb = image.convert("RGB")
                 colors = rgb.resize((1, 1)).getpixel((0, 0))
-                return JSONResponse({"average_rgb": list(colors), "average_hex": "#{:02X}{:02X}{:02X}".format(*colors)})
+                return JSONResponse({"average_rgb": list(colors), "average_hex": "#{:02X}{:02X}{:02X}".format(*colors)}, background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
             if operation == "resize":
                 if not width and not height:
                     raise ValueError("Enter a target width or height.")
@@ -112,6 +113,8 @@ async def process_image(
                 image = image.rotate(-rotation, expand=True)
             elif operation == "flip":
                 image = ImageOps.mirror(image)
+            elif operation == "blur":
+                image = image.filter(ImageFilter.GaussianBlur(radius=5))
             elif operation == "watermark":
                 if not watermark_text.strip():
                     raise ValueError("Enter watermark text.")
@@ -133,7 +136,7 @@ async def process_image(
             ext = {"JPEG":"jpg", "PNG":"png", "WEBP":"webp"}[fmt]
             output = output.with_suffix("." + ext)
             image.save(output, format=fmt, quality=quality, optimize=True)
-        return output_response(output, f"sr-toolbox-{operation}.{ext}", "image/" + ("jpeg" if ext == "jpg" else ext))
+        return FileResponse(output, filename=f"sr-toolbox-{operation}.{ext}", media_type="image/" + ("jpeg" if ext == "jpg" else ext), background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
     except ValueError as e:
         shutil.rmtree(work, ignore_errors=True)
         raise HTTPException(400, str(e))
@@ -161,7 +164,7 @@ async def process_archive(operation: str, files: list[UploadFile] = File(...)):
                     safe = Path((f.filename or "file").replace("\\", "/").split("/")[-1]).name
                     z.write(path, safe)
             return FileResponse(output, filename="sr-toolbox-archive.zip", media_type="application/zip",
-                                headers={"Cache-Control":"no-store"})
+                                background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
         if len(files) != 1:
             raise HTTPException(400, "Select one ZIP file.")
         archive_path = await save_upload(files[0], work, {".zip"})
@@ -179,7 +182,7 @@ async def process_archive(operation: str, files: list[UploadFile] = File(...)):
                         continue
                     names.append(info.filename)
                 if operation == "list":
-                    return JSONResponse({"count": len(names), "files": names[:1000]})
+                    return JSONResponse({"count": len(names), "files": names[:1000]}, background=BackgroundTask(shutil.rmtree, work, ignore_errors=True))
                 outdir = work / "extracted"
                 outdir.mkdir()
                 for info in infos:
@@ -196,7 +199,7 @@ async def process_archive(operation: str, files: list[UploadFile] = File(...)):
                         if path.is_file():
                             z.write(path, path.relative_to(outdir).as_posix())
                 return FileResponse(output, filename="sr-toolbox-extracted.zip", media_type="application/zip",
-                                    headers={"Cache-Control":"no-store"})
+                                    background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
         except zipfile.BadZipFile:
             raise ValueError("This file is not a valid ZIP archive.")
     except ValueError as e:

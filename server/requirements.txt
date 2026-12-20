@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-multipart
+pymupdf
+python-pptx
+pypdf
+python-docx
+pillow
+reportlab
+pytesseract

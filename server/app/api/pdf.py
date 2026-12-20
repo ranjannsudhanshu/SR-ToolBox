@@ -1,0 +1,204 @@
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
+
+from app.services import pdf_service
+
+
+router = APIRouter(prefix="/api/v1/pdf", tags=["PDF Tools"])
+
+MAX_UPLOAD_SIZE = 50 * 1024 * 1024
+MAX_FILES = 20
+CHUNK_SIZE = 1024 * 1024
+
+
+@router.post("/{operation}")
+async def process_pdf(
+    operation: str,
+    files: Annotated[list[UploadFile], File(...)],
+    pages: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+    watermark_text: Annotated[str, Form()] = "",
+    rotation: Annotated[int, Form()] = 90,
+):
+    supported = {
+        "merge", "split", "compress", "rotate",
+        "protect", "unlock", "watermark",
+        "extract-pages", "remove-pages",
+        "to-jpg", "to-png", "jpg-to-pdf",
+        "pdf-to-pptx", "pptx-to-pdf",
+        "pdf-to-word", "word-to-pdf",
+    }
+
+    if operation not in supported:
+        raise HTTPException(status_code=404, detail="Unknown PDF operation.")
+
+    if not files:
+        raise HTTPException(status_code=400, detail="Upload at least one file.")
+
+    if len(files) > MAX_FILES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximum {MAX_FILES} files allowed per request.",
+        )
+
+    workdir = Path(tempfile.mkdtemp(prefix="sr_toolbox_"))
+    saved_files = []
+
+    try:
+        # Save uploads in chunks instead of loading the entire file into RAM.
+        for upload in files:
+            original_name = Path(upload.filename or "upload").name
+            extension = Path(original_name).suffix.lower()
+
+            if not extension:
+                raise ValueError("Uploaded file must have a file extension.")
+
+            file_path = workdir / f"{uuid.uuid4().hex}{extension}"
+            total_size = 0
+
+            with file_path.open("wb") as destination:
+                while True:
+                    chunk = await upload.read(CHUNK_SIZE)
+
+                    if not chunk:
+                        break
+
+                    total_size += len(chunk)
+
+                    if total_size > MAX_UPLOAD_SIZE:
+                        raise ValueError(
+                            "Each uploaded file must be 50 MB or smaller."
+                        )
+
+                    destination.write(chunk)
+
+            if total_size == 0:
+                raise ValueError("Uploaded file is empty.")
+
+            saved_files.append(file_path)
+            await upload.close()
+
+        source = saved_files[0]
+        output = workdir / "result"
+
+        if operation == "merge":
+            if len(saved_files) < 2:
+                raise ValueError("Upload at least two PDF files.")
+
+            output = output.with_suffix(".pdf")
+            pdf_service.merge_pdfs(saved_files, output)
+
+        elif operation == "split":
+            output = output.with_suffix(".zip")
+            pdf_service.split_pdf(source, output, workdir)
+
+        elif operation == "compress":
+            output = output.with_suffix(".pdf")
+            pdf_service.compress_pdf(source, output)
+
+        elif operation == "rotate":
+            output = output.with_suffix(".pdf")
+            pdf_service.rotate_pdf(source, output, rotation)
+
+        elif operation == "protect":
+            output = output.with_suffix(".pdf")
+            pdf_service.protect_pdf(source, output, password)
+
+        elif operation == "unlock":
+            output = output.with_suffix(".pdf")
+            pdf_service.unlock_pdf(source, output, password)
+
+        elif operation == "watermark":
+            output = output.with_suffix(".pdf")
+            pdf_service.watermark_pdf(source, output, watermark_text)
+
+        elif operation == "extract-pages":
+            output = output.with_suffix(".pdf")
+            pdf_service.extract_or_remove_pages(
+                source, output, pages, remove=False
+            )
+
+        elif operation == "remove-pages":
+            output = output.with_suffix(".pdf")
+            pdf_service.extract_or_remove_pages(
+                source, output, pages, remove=True
+            )
+
+        elif operation in {"to-jpg", "to-png"}:
+            image_format = "jpg" if operation == "to-jpg" else "png"
+            output = output.with_suffix(".zip")
+            pdf_service.render_pdf(
+                source, output, workdir, image_format
+            )
+
+        elif operation == "jpg-to-pdf":
+            output = output.with_suffix(".pdf")
+            pdf_service.jpg_to_pdf(saved_files, output)
+
+        elif operation == "pdf-to-pptx":
+            output = output.with_suffix(".pptx")
+            pdf_service.pdf_to_pptx(source, output)
+
+        elif operation == "pptx-to-pdf":
+            output = output.with_suffix(".pdf")
+            pdf_service.pptx_to_pdf(source, output)
+
+        elif operation == "pdf-to-word":
+            output = output.with_suffix(".docx")
+            pdf_service.pdf_to_word(source, output)
+
+        elif operation == "word-to-pdf":
+            output = output.with_suffix(".pdf")
+            pdf_service.word_to_pdf(source, output)
+
+        if not output.exists() or output.stat().st_size == 0:
+            raise RuntimeError("Processing did not produce a valid output file.")
+
+        media_types = {
+            ".pdf": "application/pdf",
+            ".pptx": (
+                "application/vnd.openxmlformats-officedocument."
+                "presentationml.presentation"
+            ),
+            ".docx": (
+                "application/vnd.openxmlformats-officedocument."
+                "wordprocessingml.document"
+            ),
+            ".zip": "application/zip",
+        }
+
+        return FileResponse(
+            path=output,
+            filename=output.name,
+            media_type=media_types.get(
+                output.suffix,
+                "application/octet-stream",
+            ),
+            background=BackgroundTask(
+                shutil.rmtree,
+                workdir,
+                ignore_errors=True,
+            ),
+        )
+
+    except ValueError as error:
+        shutil.rmtree(workdir, ignore_errors=True)
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except Exception as error:
+        shutil.rmtree(workdir, ignore_errors=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Tool processing failed: {str(error)[:500]}",
+        )
+
+    finally:
+        for upload in files:
+            await upload.close()

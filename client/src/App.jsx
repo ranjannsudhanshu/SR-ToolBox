@@ -1,122 +1,1123 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { useMemo, useState } from "react";
+import {
+  Search, Menu, X, ShieldCheck, Sparkles, ArrowRight,
+  FileText, Image, Video, Music, FileSpreadsheet, Code2,
+  Shield, Archive, QrCode, Layers, Zap, Globe2, Star,
+  ChevronRight, Download, Link2, CheckCircle2, AlertCircle,
+  Upload, LoaderCircle, Trash2, ArrowUp, ArrowDown,
+  Eye, RotateCcw, Files
+} from "lucide-react";
+import "./App.css";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
-      <div className="ticks"></div>
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILES = 20;
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+const categories = [
+  { name: "PDF Tools", icon: FileText, color: "blue", tools: [
+    "Merge PDF", "Split PDF", "Compress PDF", "PDF to Word",
+    "Word to PDF", "PDF to Excel", "Excel to PDF", "PDF to JPG",
+    "JPG to PDF", "PDF to PNG", "Rotate PDF", "Unlock PDF",
+    "Protect PDF", "Add Watermark", "Remove Pages", "Extract Pages",
+    "Organize PDF", "Sign PDF", "Compare PDF", "Repair PDF",
+    "PDF to PowerPoint", "PowerPoint to PDF"
+  ]},
+  { name: "Image Tools", icon: Image, color: "purple", tools: [
+    "Image Compressor", "Image Resizer", "Image Cropper", "Image Converter",
+    "JPG to PNG", "PNG to JPG", "WebP Converter", "Image to PDF",
+    "Remove Image Background", "Blur Image", "Rotate Image", "Flip Image",
+    "Add Image Watermark", "Image Color Picker", "Image Metadata Viewer"
+  ]},
+  { name: "Video Tools", icon: Video, color: "pink", tools: [
+    "Video Downloader", "Direct Video URL Downloader", "Supported URL Checker",
+    "Video Compressor", "Video Converter", "Video Trimmer", "Video Cropper",
+    "Video Resizer", "Video to GIF", "GIF to Video", "Video to MP3",
+    "Extract Video Audio", "Mute Video", "Merge Videos", "Rotate Video",
+    "Video Thumbnail Extractor", "Video Metadata Viewer"
+  ]},
+  { name: "Audio Tools", icon: Music, color: "orange", tools: [
+    "Audio Converter", "Audio Compressor", "Audio Cutter", "Audio Merger",
+    "MP3 to WAV", "WAV to MP3", "Extract Audio", "Change Audio Speed",
+    "Audio Volume Changer", "Audio Metadata Viewer"
+  ]},
+  { name: "Document & Office", icon: FileSpreadsheet, color: "green", tools: [
+    "Word Viewer", "Excel Viewer", "PowerPoint Viewer", "Word to HTML",
+    "HTML to Word", "CSV to Excel", "Excel to CSV", "CSV Viewer",
+    "Markdown to PDF", "Text to PDF", "Document Word Counter", "Compare Documents"
+  ]},
+  { name: "Text Tools", icon: FileText, color: "cyan", tools: [
+    "Word Counter", "Character Counter", "Case Converter",
+    "Remove Duplicate Lines", "Text Sorter", "Find & Replace",
+    "Text Reverser", "Remove Extra Spaces", "Lorem Ipsum Generator",
+    "Text Diff Checker", "Text Cleaner", "Line Break Remover"
+  ]},
+  { name: "Developer Tools", icon: Code2, color: "indigo", tools: [
+    "JSON Formatter", "JSON Validator", "JSON Minifier", "XML Formatter",
+    "HTML Formatter", "CSS Formatter", "JavaScript Formatter",
+    "Base64 Encoder", "Base64 Decoder", "URL Encoder", "URL Decoder",
+    "HTML Entity Encoder", "Regex Tester", "UUID Generator", "JWT Decoder"
+  ]},
+  { name: "Security & Hash Tools", icon: Shield, color: "red", tools: [
+    "MD5 Generator", "SHA-256 Generator", "SHA-512 Generator",
+    "Password Generator", "Password Strength Checker", "Text Hash Checker",
+    "File Checksum", "HMAC Generator", "Secure Random Generator", "Hash Identifier"
+  ]},
+  { name: "ZIP & Archive", icon: Archive, color: "amber", tools: [
+    "Create ZIP", "Extract ZIP", "View ZIP Contents", "Compress Files",
+    "Extract TAR", "Archive Converter"
+  ]},
+  { name: "QR & Barcode", icon: QrCode, color: "teal", tools: [
+    "QR Code Generator", "QR Code Scanner", "URL QR Generator",
+    "Wi-Fi QR Generator", "Barcode Generator"
+  ]}
+];
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+const descriptions = {
+  "Merge PDF": "Combine multiple PDF documents into one file.",
+  "Split PDF": "Split every page of a PDF into separate files.",
+  "Compress PDF": "Optimize a PDF document to reduce its file size.",
+  "PDF to Word": "Extract PDF text into an editable Word document.",
+  "Word to PDF": "Convert DOCX documents into PDF format.",
+  "PDF to Excel": "Extract PDF table data into Excel spreadsheets.",
+  "Excel to PDF": "Convert Excel spreadsheets into PDF documents.",
+  "PDF to JPG": "Convert PDF pages into JPG images.",
+  "JPG to PDF": "Combine images into a single PDF document.",
+  "PDF to PNG": "Convert PDF pages into PNG images.",
+  "Rotate PDF": "Rotate all pages of a PDF document.",
+  "Unlock PDF": "Remove PDF password protection using its password.",
+  "Protect PDF": "Protect a PDF document with a password.",
+  "Add Watermark": "Add custom watermark text to PDF pages.",
+  "Remove Pages": "Remove selected pages from a PDF.",
+  "Extract Pages": "Extract selected pages into a new PDF.",
+  "PDF to PowerPoint": "Convert PDF pages into PowerPoint slides.",
+  "PowerPoint to PDF": "Convert PPT and PPTX presentations into PDF.",
+  "Video Downloader": "Validate authorized direct video file URLs.",
+  "Direct Video URL Downloader": "Check direct video file URLs.",
+  "Supported URL Checker": "Check whether a direct video URL is supported.",
+  "Image Compressor": "Optimize images for faster sharing.",
+  "Image Resizer": "Change image dimensions easily.",
+  "JSON Formatter": "Format and beautify JSON data.",
+  "Password Generator": "Generate strong random passwords.",
+  "QR Code Generator": "Create QR codes from text or links.",
+  "Word Counter": "Count words, characters and lines.",
+  "Base64 Encoder": "Encode text into Base64 format.",
+  "SHA-256 Generator": "Generate SHA-256 hashes from text."
+};
+
+const pdfOperations = {
+  "Merge PDF": { operation: "merge", accept: ".pdf", multiple: true },
+  "Split PDF": { operation: "split", accept: ".pdf" },
+  "Compress PDF": { operation: "compress", accept: ".pdf" },
+  "PDF to Word": { operation: "pdf-to-word", accept: ".pdf" },
+  "Word to PDF": { operation: "word-to-pdf", accept: ".docx" },
+  "PDF to JPG": { operation: "to-jpg", accept: ".pdf" },
+  "JPG to PDF": { operation: "jpg-to-pdf", accept: ".jpg,.jpeg,.png,.webp", multiple: true },
+  "PDF to PNG": { operation: "to-png", accept: ".pdf" },
+  "Rotate PDF": { operation: "rotate", accept: ".pdf", rotation: true },
+  "Unlock PDF": { operation: "unlock", accept: ".pdf", password: true },
+  "Protect PDF": { operation: "protect", accept: ".pdf", password: true },
+  "Add Watermark": { operation: "watermark", accept: ".pdf", watermark: true },
+  "Remove Pages": { operation: "remove-pages", accept: ".pdf", pages: true },
+  "Extract Pages": { operation: "extract-pages", accept: ".pdf", pages: true },
+  "PDF to PowerPoint": { operation: "pdf-to-pptx", accept: ".pdf" },
+  "PowerPoint to PDF": { operation: "pptx-to-pdf", accept: ".pptx,.ppt" }
+};
+
+const allTools = categories.flatMap(category =>
+  category.tools.map((name, index) => ({
+    id: `${category.name}-${index}`,
+    name,
+    category: category.name,
+    description: descriptions[name] || `Use ${name.toLowerCase()} quickly with SR ToolBox.`,
+    Icon: category.icon
+  }))
+);
+
+const popularNames = [
+  "Merge PDF", "Compress PDF", "PDF to PowerPoint",
+  "PowerPoint to PDF", "Image Compressor", "JSON Formatter",
+  "Password Generator", "Video Downloader"
+];
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export default App
+function getOutputExtension(operation) {
+  if (["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (operation === "pdf-to-pptx") return "pptx";
+  if (operation === "pdf-to-word") return "docx";
+  return "pdf";
+}
+
+export default function App() {
+  const [activeCategory, setActiveCategory] = useState("All Tools");
+  const [search, setSearch] = useState("");
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [selectedTool, setSelectedTool] = useState(null);
+
+  const [files, setFiles] = useState([]);
+  const [pages, setPages] = useState("");
+  const [password, setPassword] = useState("");
+  const [watermarkText, setWatermarkText] = useState("");
+  const [rotation, setRotation] = useState("90");
+
+  const [reviewStep, setReviewStep] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [processStatus, setProcessStatus] = useState("");
+  const [processError, setProcessError] = useState("");
+
+  const [videoUrl, setVideoUrl] = useState("");
+  const [downloadStatus, setDownloadStatus] = useState("");
+  const [downloadError, setDownloadError] = useState("");
+
+  const filteredTools = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return allTools.filter(tool => {
+      const matchesCategory =
+        activeCategory === "All Tools" || tool.category === activeCategory;
+
+      const matchesSearch =
+        !query ||
+        tool.name.toLowerCase().includes(query) ||
+        tool.category.toLowerCase().includes(query) ||
+        tool.description.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [activeCategory, search]);
+
+  const popularTools = allTools.filter(tool => popularNames.includes(tool.name));
+
+  const selectedPdfConfig = selectedTool
+    ? pdfOperations[selectedTool.name]
+    : null;
+
+  const isDownloader =
+    selectedTool?.name === "Video Downloader" ||
+    selectedTool?.name === "Direct Video URL Downloader" ||
+    selectedTool?.name === "Supported URL Checker";
+
+  const totalFileSize = files.reduce((sum, file) => sum + file.size, 0);
+
+  function resetToolState() {
+    setFiles([]);
+    setPages("");
+    setPassword("");
+    setWatermarkText("");
+    setRotation("90");
+    setReviewStep(false);
+    setProcessStatus("");
+    setProcessError("");
+    setVideoUrl("");
+    setDownloadStatus("");
+    setDownloadError("");
+  }
+
+  function closeTool() {
+    if (processing) return;
+    setSelectedTool(null);
+    resetToolState();
+  }
+
+  function openTool(tool) {
+    if (processing) return;
+    resetToolState();
+    setSelectedTool(tool);
+  }
+
+  function selectCategory(name) {
+    if (processing) return;
+    setActiveCategory(name);
+    setSearch("");
+    setMobileMenu(false);
+    closeTool();
+  }
+
+  function handleFileChange(event) {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+
+    if (!selected.length) return;
+
+    setFiles(previous => {
+      const combined = [...previous];
+
+      selected.forEach(file => {
+        const duplicate = combined.some(item =>
+          item.name === file.name &&
+          item.size === file.size &&
+          item.lastModified === file.lastModified
+        );
+
+        if (!duplicate) combined.push(file);
+      });
+
+      if (combined.length > MAX_FILES) {
+        setProcessError(`Maximum ${MAX_FILES} files are allowed.`);
+        return combined.slice(0, MAX_FILES);
+      }
+
+      const oversized = combined.find(file => file.size > MAX_FILE_SIZE);
+
+      if (oversized) {
+        setProcessError(`${oversized.name} is larger than 50 MB.`);
+      } else {
+        setProcessError("");
+      }
+
+      return combined;
+    });
+
+    setReviewStep(false);
+    setProcessStatus("");
+  }
+
+  function removeSelectedFile(index) {
+    setFiles(previous => previous.filter((_, i) => i !== index));
+    setProcessError("");
+    setProcessStatus("");
+    setReviewStep(false);
+  }
+
+  function moveSelectedFile(index, direction) {
+    setFiles(previous => {
+      const updated = [...previous];
+      const target = index + direction;
+
+      if (target < 0 || target >= updated.length) return previous;
+
+      [updated[index], updated[target]] = [
+        updated[target],
+        updated[index]
+      ];
+
+      return updated;
+    });
+
+    setReviewStep(false);
+  }
+
+  function validatePdfTask() {
+    if (!selectedPdfConfig) return "This PDF operation is not configured.";
+
+    if (files.length === 0) {
+      return "Please select at least one file.";
+    }
+
+    if (!selectedPdfConfig.multiple && files.length > 1) {
+      return "This operation currently supports one file at a time.";
+    }
+
+    if (files.length > MAX_FILES) {
+      return `Maximum ${MAX_FILES} files are allowed.`;
+    }
+
+    if (files.some(file => file.size > MAX_FILE_SIZE)) {
+      return "Each file must be 50 MB or smaller.";
+    }
+
+    if (files.some(file => file.size === 0)) {
+      return "One or more selected files are empty.";
+    }
+
+    if (selectedPdfConfig.operation === "merge" && files.length < 2) {
+      return "Add at least two PDF files to merge.";
+    }
+
+    if (selectedPdfConfig.password && !password.trim()) {
+      return "Please enter the PDF password.";
+    }
+
+    if (
+      selectedPdfConfig.operation === "protect" &&
+      password.length < 6
+    ) {
+      return "Password must contain at least 6 characters.";
+    }
+
+    if (selectedPdfConfig.pages && !pages.trim()) {
+      return "Enter page numbers, for example 1,3-5.";
+    }
+
+    if (selectedPdfConfig.watermark && !watermarkText.trim()) {
+      return "Please enter watermark text.";
+    }
+
+    return "";
+  }
+
+  function openReview() {
+    const error = validatePdfTask();
+
+    if (error) {
+      setProcessError(error);
+      return;
+    }
+
+    setProcessError("");
+    setProcessStatus("");
+    setReviewStep(true);
+  }
+
+  async function processPdf() {
+    const error = validatePdfTask();
+
+    if (error) {
+      setProcessError(error);
+      setReviewStep(false);
+      return;
+    }
+
+    setProcessError("");
+    setProcessStatus("");
+    setProcessing(true);
+
+    const formData = new FormData();
+
+    files.forEach(file => formData.append("files", file));
+
+    if (selectedPdfConfig.pages) {
+      formData.append("pages", pages.trim());
+    }
+
+    if (selectedPdfConfig.password) {
+      formData.append("password", password);
+    }
+
+    if (selectedPdfConfig.watermark) {
+      formData.append("watermark_text", watermarkText.trim());
+    }
+
+    if (selectedPdfConfig.rotation) {
+      formData.append("rotation", rotation);
+    }
+
+    setProcessStatus("Uploading files and processing your task. Please wait...");
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/v1/pdf/${selectedPdfConfig.operation}`,
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+      if (!response.ok) {
+        let message = `Server error (${response.status}).`;
+
+        try {
+          const errorData = await response.json();
+          message = errorData.detail || message;
+        } catch {
+          // Use default error.
+        }
+
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+
+      if (!blob.size) {
+        throw new Error("The server returned an empty file.");
+      }
+
+      const disposition =
+        response.headers.get("content-disposition") || "";
+
+      const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+
+      const filename = filenameMatch
+        ? filenameMatch[1]
+        : `sr-toolbox-${selectedPdfConfig.operation}.${getOutputExtension(selectedPdfConfig.operation)}`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+
+      anchor.href = downloadUrl;
+      anchor.download = filename;
+
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+      setProcessStatus("Success! Your output file has been downloaded.");
+      setReviewStep(false);
+    } catch (error) {
+      setProcessError(
+        error.message === "Failed to fetch"
+          ? "Cannot connect to the backend. Check that FastAPI is running at port 8000."
+          : error.message
+      );
+      setProcessStatus("");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  function startDownload() {
+    setDownloadError("");
+    setDownloadStatus("");
+
+    const value = videoUrl.trim();
+
+    if (!value) {
+      setDownloadError("Please enter a video URL first.");
+      return;
+    }
+
+    let parsed;
+
+    try {
+      parsed = new URL(value);
+    } catch {
+      setDownloadError("Please enter a valid URL.");
+      return;
+    }
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      setDownloadError("Only HTTP and HTTPS links are supported.");
+      return;
+    }
+
+    const extensions = [".mp4", ".webm", ".mov", ".m4v"];
+
+    if (!extensions.some(extension =>
+      parsed.pathname.toLowerCase().endsWith(extension)
+    )) {
+      setDownloadError(
+        "Enter a direct video URL ending in MP4, WebM, MOV or M4V."
+      );
+      return;
+    }
+
+    setDownloadStatus(
+      "URL format is valid. Actual video downloading is not yet connected."
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+        <div className="brand">
+          <div className="brand-logo"><Layers size={25} /></div>
+          <div>
+            <h2>SR ToolBox</h2>
+            <span>by SR CyberLab</span>
+          </div>
+          <button className="mobile-close" onClick={() => setMobileMenu(false)}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="sidebar-label">WORKSPACE</div>
+
+        <nav className="side-nav">
+          <button
+            className={activeCategory === "All Tools" ? "nav-item active" : "nav-item"}
+            onClick={() => selectCategory("All Tools")}
+          >
+            <Globe2 size={18} />
+            <span>All Tools</span>
+            <small>{allTools.length}</small>
+          </button>
+
+          <div className="sidebar-label category-label">CATEGORIES</div>
+
+          {categories.map(category => {
+            const Icon = category.icon;
+
+            return (
+              <button
+                key={category.name}
+                className={activeCategory === category.name ? "nav-item active" : "nav-item"}
+                onClick={() => selectCategory(category.name)}
+              >
+                <Icon size={18} />
+                <span>{category.name}</span>
+                <small>{category.tools.length}</small>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="security-note">
+            <ShieldCheck size={21} />
+            <strong>Your files, your privacy.</strong>
+            <p>Built with privacy and security in mind.</p>
+          </div>
+          <div className="sidebar-footer">© 2026 SR CyberLab</div>
+        </div>
+      </aside>
+
+      {mobileMenu && (
+        <button
+          className="sidebar-overlay"
+          aria-label="Close navigation"
+          onClick={() => setMobileMenu(false)}
+        />
+      )}
+
+      <main className="main-area">
+        <header className="topbar">
+          <button className="menu-toggle" onClick={() => setMobileMenu(true)}>
+            <Menu size={22} />
+          </button>
+
+          <div className="breadcrumb">
+            <span>Workspace</span>
+            <ChevronRight size={15} />
+            <strong>{activeCategory}</strong>
+          </div>
+
+          <div className="topbar-right">
+            <span className="status-dot" />
+            <span>Tools workspace</span>
+          </div>
+        </header>
+
+        <div className="page-content">
+          <section className="hero">
+            <div className="hero-content">
+              <div className="hero-tag">
+                <Sparkles size={14} /> YOUR EVERYDAY DIGITAL TOOLKIT
+              </div>
+
+              <h1>
+                Everything you need.<br />
+                <span>One simple workspace.</span>
+              </h1>
+
+              <p>
+                Powerful tools for your documents, images, files and
+                development workflow — all in one place.
+              </p>
+
+              <div className="hero-search">
+                <Search size={21} />
+                <input
+                  type="text"
+                  placeholder={`Search ${allTools.length} tools...`}
+                  value={search}
+                  onChange={event => {
+                    setSearch(event.target.value);
+                    setActiveCategory("All Tools");
+                  }}
+                />
+
+                {search && (
+                  <button onClick={() => setSearch("")} aria-label="Clear search">
+                    <X size={18} />
+                  </button>
+                )}
+
+                <span className="search-shortcut">SEARCH</span>
+              </div>
+
+              <div className="hero-meta">
+                <span><Zap size={15} /> Easy to use</span>
+                <span><ShieldCheck size={15} /> Privacy focused</span>
+                <span><Globe2 size={15} /> Online workspace</span>
+              </div>
+            </div>
+
+            <div className="hero-visual">
+              <div className="visual-orbit orbit-one" />
+              <div className="visual-orbit orbit-two" />
+              <div className="visual-center"><Layers size={47} /></div>
+              <div className="floating-icon float-one"><FileText size={23} /></div>
+              <div className="floating-icon float-two"><Image size={23} /></div>
+              <div className="floating-icon float-three"><Code2 size={23} /></div>
+              <div className="floating-icon float-four"><ShieldCheck size={23} /></div>
+            </div>
+          </section>
+
+          <section className="stats-row">
+            <div className="stat-item">
+              <strong>{allTools.length}</strong>
+              <span>Tools in catalog</span>
+            </div>
+            <div className="stat-item">
+              <strong>{categories.length}</strong>
+              <span>Tool categories</span>
+            </div>
+            <div className="stat-item">
+              <strong>One</strong>
+              <span>Unified workspace</span>
+            </div>
+            <div className="stat-item">
+              <strong><ShieldCheck size={20} /></strong>
+              <span>Privacy focused</span>
+            </div>
+          </section>
+
+          {activeCategory === "All Tools" && !search && (
+            <section className="popular-section">
+              <div className="section-heading">
+                <div>
+                  <div className="eyebrow">QUICK ACCESS</div>
+                  <h2><Star size={20} /> Popular tools</h2>
+                  <p>Frequently used tools, all in one place.</p>
+                </div>
+              </div>
+
+              <div className="popular-grid">
+                {popularTools.map(tool => {
+                  const Icon = tool.Icon;
+
+                  return (
+                    <button
+                      className="popular-card"
+                      key={tool.id}
+                      onClick={() => openTool(tool)}
+                    >
+                      <span className="popular-icon"><Icon size={21} /></span>
+                      <span className="popular-name">{tool.name}</span>
+                      <ArrowRight size={17} className="popular-arrow" />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <section className="tools-section">
+            <div className="section-heading tools-heading">
+              <div>
+                <div className="eyebrow">EXPLORE WORKSPACE</div>
+                <h2>{search ? "Search results" : activeCategory}</h2>
+                <p>{filteredTools.length} tools available in this view.</p>
+              </div>
+              <span className="result-count">{filteredTools.length} TOOLS</span>
+            </div>
+
+            {filteredTools.length > 0 ? (
+              <div className="tools-grid">
+                {filteredTools.map(tool => {
+                  const Icon = tool.Icon;
+                  const isWorking = Boolean(pdfOperations[tool.name]);
+
+                  return (
+                    <article className="tool-card" key={tool.id}>
+                      <div className="tool-card-top">
+                        <div className={`tool-icon ${categories.find(c => c.name === tool.category)?.color}`}>
+                          <Icon size={22} />
+                        </div>
+                        <span className={isWorking ? "tool-status working" : "coming-soon"}>
+                          {isWorking ? "WORKING" : "IN ROADMAP"}
+                        </span>
+                      </div>
+
+                      <h3>{tool.name}</h3>
+                      <p>{tool.description}</p>
+
+                      <div className="tool-card-bottom">
+                        <span>{tool.category}</span>
+                        <button
+                          onClick={() => openTool(tool)}
+                          aria-label={`Open ${tool.name}`}
+                        >
+                          <ArrowRight size={18} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="empty-state">
+                <Search size={35} />
+                <h3>No tools found</h3>
+                <p>Try another search term or choose a different category.</p>
+                <button onClick={() => {
+                  setSearch("");
+                  setActiveCategory("All Tools");
+                }}>
+                  Show all tools
+                </button>
+              </div>
+            )}
+          </section>
+
+          <section className="bottom-banner">
+            <div className="banner-icon"><ShieldCheck size={25} /></div>
+            <div>
+              <h3>Built for a simpler digital workflow.</h3>
+              <p>SR ToolBox brings useful everyday utilities into one organized workspace.</p>
+            </div>
+            <span>SR CYBERLAB</span>
+          </section>
+
+          <footer className="main-footer">
+            <span>© 2026 SR ToolBox · SR CyberLab</span>
+            <span>Tools for your everyday workflow.</span>
+          </footer>
+        </div>
+      </main>
+
+      {selectedTool && (
+        <div className="modal-backdrop" onClick={closeTool}>
+          <div className="tool-modal" onClick={event => event.stopPropagation()}>
+            <button
+              className="modal-close"
+              onClick={closeTool}
+              disabled={processing}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="modal-icon">
+              {selectedPdfConfig
+                ? <selectedTool.Icon size={27} />
+                : isDownloader
+                  ? <Download size={27} />
+                  : <selectedTool.Icon size={27} />}
+            </div>
+
+            <div className="eyebrow">SR TOOLBOX TOOL</div>
+            <h2>{selectedTool.name}</h2>
+            <p>{selectedTool.description}</p>
+
+            {selectedPdfConfig ? (
+              <div className="pdf-tool-panel">
+
+                {!reviewStep ? (
+                  <>
+                    <div className="file-picker-area">
+                      <label className="upload-label" htmlFor="pdf-files">
+                        <Upload size={18} />
+                        {files.length > 0 ? "Add More Files" : "Select Files"}
+                      </label>
+
+                      <input
+                        id="pdf-files"
+                        type="file"
+                        accept={selectedPdfConfig.accept}
+                        multiple={Boolean(selectedPdfConfig.multiple)}
+                        onChange={handleFileChange}
+                        disabled={processing}
+                      />
+
+                      <div className="file-hint">
+                        {selectedPdfConfig.multiple
+                          ? "Add files repeatedly from different folders."
+                          : "This operation currently accepts one file."}
+                        <br />
+                        Maximum 50 MB per file · Maximum 20 files.
+                      </div>
+                    </div>
+
+                    {files.length > 0 && (
+                      <div className="selected-files">
+                        <div className="file-list-heading">
+                          <strong>
+                            <Files size={16} /> {files.length} file(s) selected
+                          </strong>
+                          <span>{formatSize(totalFileSize)} total</span>
+                        </div>
+
+                        {files.map((file, index) => (
+                          <div
+                            className="selected-file"
+                            key={`${file.name}-${file.size}-${file.lastModified}`}
+                          >
+                            <FileText size={17} />
+
+                            <div className="selected-file-info">
+                              <span title={file.name}>{file.name}</span>
+                              <small>{formatSize(file.size)}</small>
+                            </div>
+
+                            {selectedPdfConfig.multiple && (
+                              <div className="file-actions">
+                                <button
+                                  type="button"
+                                  title="Move up"
+                                  disabled={index === 0}
+                                  onClick={() => moveSelectedFile(index, -1)}
+                                >
+                                  <ArrowUp size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Move down"
+                                  disabled={index === files.length - 1}
+                                  onClick={() => moveSelectedFile(index, 1)}
+                                >
+                                  <ArrowDown size={15} />
+                                </button>
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              className="remove-file"
+                              title="Remove file"
+                              onClick={() => removeSelectedFile(index)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {selectedPdfConfig.pages && (
+                      <div className="pdf-field">
+                        <label htmlFor="page-numbers">Page numbers</label>
+                        <input
+                          id="page-numbers"
+                          type="text"
+                          placeholder="Example: 1,3-5"
+                          value={pages}
+                          onChange={event => setPages(event.target.value)}
+                        />
+                        <small>Use commas and ranges. Example: 1,3-5</small>
+                      </div>
+                    )}
+
+                    {selectedPdfConfig.password && (
+                      <div className="pdf-field">
+                        <label htmlFor="pdf-password">
+                          {selectedPdfConfig.operation === "protect"
+                            ? "Set password (minimum 6 characters)"
+                            : "Enter existing PDF password"}
+                        </label>
+                        <input
+                          id="pdf-password"
+                          type="password"
+                          placeholder="Enter password"
+                          value={password}
+                          onChange={event => setPassword(event.target.value)}
+                        />
+                      </div>
+                    )}
+
+                    {selectedPdfConfig.watermark && (
+                      <div className="pdf-field">
+                        <label htmlFor="watermark-text">Watermark text</label>
+                        <input
+                          id="watermark-text"
+                          type="text"
+                          maxLength={100}
+                          placeholder="Example: SR CyberLab"
+                          value={watermarkText}
+                          onChange={event => setWatermarkText(event.target.value)}
+                        />
+                      </div>
+                    )}
+
+                    {selectedPdfConfig.rotation && (
+                      <div className="pdf-field">
+                        <label htmlFor="rotation-angle">Rotation angle</label>
+                        <select
+                          id="rotation-angle"
+                          value={rotation}
+                          onChange={event => setRotation(event.target.value)}
+                        >
+                          <option value="90">90 degrees clockwise</option>
+                          <option value="180">180 degrees</option>
+                          <option value="270">270 degrees clockwise</option>
+                        </select>
+                      </div>
+                    )}
+
+                    <button
+                      className="download-button"
+                      onClick={openReview}
+                      disabled={processing || files.length === 0}
+                    >
+                      <Eye size={18} /> Review Before Processing
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="review-panel">
+                      <div className="review-heading">
+                        <CheckCircle2 size={22} />
+                        <strong>Review your task</strong>
+                      </div>
+
+                      <p>Check all details before confirming.</p>
+
+                      <div className="review-row">
+                        <span>Selected tool</span>
+                        <strong>{selectedTool.name}</strong>
+                      </div>
+
+                      <div className="review-row">
+                        <span>Total files</span>
+                        <strong>{files.length}</strong>
+                      </div>
+
+                      <div className="review-row">
+                        <span>Total file size</span>
+                        <strong>{formatSize(totalFileSize)}</strong>
+                      </div>
+
+                      <div className="review-row">
+                        <span>Expected output</span>
+                        <strong>
+                          {getOutputExtension(selectedPdfConfig.operation).toUpperCase()}
+                        </strong>
+                      </div>
+
+                      {selectedPdfConfig.pages && (
+                        <div className="review-row">
+                          <span>Page selection</span>
+                          <strong>{pages}</strong>
+                        </div>
+                      )}
+
+                      {selectedPdfConfig.rotation && (
+                        <div className="review-row">
+                          <span>Rotation</span>
+                          <strong>{rotation}°</strong>
+                        </div>
+                      )}
+
+                      {selectedPdfConfig.watermark && (
+                        <div className="review-row">
+                          <span>Watermark</span>
+                          <strong>{watermarkText}</strong>
+                        </div>
+                      )}
+
+                      <div className="review-file-list">
+                        <strong>Files to process</strong>
+
+                        {files.map((file, index) => (
+                          <div key={`${file.name}-${file.size}-${index}`}>
+                            {index + 1}. {file.name} — {formatSize(file.size)}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="review-warning">
+                        <AlertCircle size={17} />
+                        Check your selected files and settings. Processing will
+                        begin only after you confirm.
+                      </div>
+                    </div>
+
+                    <button
+                      className="download-button"
+                      onClick={processPdf}
+                      disabled={processing}
+                    >
+                      {processing
+                        ? <><LoaderCircle className="spin" size={18} /> Processing...</>
+                        : <><Zap size={18} /> I Confirm — Start Processing</>}
+                    </button>
+
+                    <button
+                      className="modal-done"
+                      onClick={() => setReviewStep(false)}
+                      disabled={processing}
+                    >
+                      <RotateCcw size={15} /> Go Back and Edit
+                    </button>
+                  </>
+                )}
+
+                {processing && (
+                  <div className="processing-panel">
+                    <LoaderCircle className="spin" size={21} />
+                    <div>
+                      <strong>Processing your files...</strong>
+                      <p>Please keep this window open until the download begins.</p>
+                    </div>
+                  </div>
+                )}
+
+                {processError && (
+                  <div className="download-message error">
+                    <AlertCircle size={17} /> {processError}
+                  </div>
+                )}
+
+                {processStatus && (
+                  <div className={`download-message ${processError ? "error" : "success"}`}>
+                    <CheckCircle2 size={17} /> {processStatus}
+                  </div>
+                )}
+
+                <div className="download-notice">
+                  <ShieldCheck size={18} />
+                  Files are processed by your local SR ToolBox backend.
+                  Temporary server files are cleaned after processing.
+                </div>
+              </div>
+            ) : isDownloader ? (
+              <div className="downloader-panel">
+                <label htmlFor="video-url">Paste a direct video URL</label>
+
+                <div className="video-url-input">
+                  <Link2 size={19} />
+                  <input
+                    id="video-url"
+                    type="url"
+                    placeholder="https://example.com/video.mp4"
+                    value={videoUrl}
+                    onChange={event => {
+                      setVideoUrl(event.target.value);
+                      setDownloadError("");
+                      setDownloadStatus("");
+                    }}
+                  />
+                </div>
+
+                <div className="supported-formats">
+                  Supported direct file extensions: MP4, WebM, MOV, M4V
+                </div>
+
+                <button className="download-button" onClick={startDownload}>
+                  <Download size={17} /> Validate video URL
+                </button>
+
+                {downloadError && (
+                  <div className="download-message error">
+                    <AlertCircle size={17} /> {downloadError}
+                  </div>
+                )}
+
+                {downloadStatus && (
+                  <div className="download-message success">
+                    <CheckCircle2 size={17} /> {downloadStatus}
+                  </div>
+                )}
+
+                <div className="download-notice">
+                  <ShieldCheck size={18} />
+                  Only download content you own or have permission to download.
+                  Protected platform content and DRM bypass are not supported.
+                </div>
+              </div>
+            ) : (
+              <div className="modal-status">
+                This tool is in the development roadmap. Backend integration has not been added yet.
+              </div>
+            )}
+
+            <button
+              className="modal-done"
+              onClick={closeTool}
+              disabled={processing}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

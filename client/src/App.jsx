@@ -25,7 +25,7 @@ const browserTools = new Set([
   "HTML Entity Encoder", "HTML Formatter", "UUID Generator",
   "JWT Decoder", "SHA-256 Generator", "SHA-512 Generator",
   "Password Generator", "Password Strength Checker",
-  "Secure Random Generator", "Hash Identifier", "XML Formatter",
+  "Secure Random Generator", "Hash Identifier", "XML Formatter", "QR Code Scanner",
   "CSS Formatter", "JavaScript Formatter", "Regex Tester", "QR Code Generator",
   "URL QR Generator", "Wi-Fi QR Generator"
 ]);
@@ -195,6 +195,7 @@ function getOutputExtension(operation, endpoint = "pdf") {
     if (operation === "to-pdf") return "pdf";
     if (operation === "to-png") return "png";
     if (operation === "to-jpg") return "jpg";
+    if (operation === "convert") return "png or jpg";
     return "webp";
   }
   if (operation === "pdf-to-pptx") return "pptx";
@@ -506,10 +507,15 @@ export default function App() {
         throw new Error(message);
       }
 
-      if (selectedPdfConfig.operation === "list") {
+      if (selectedPdfConfig.operation === "list" || ["metadata", "color"].includes(selectedPdfConfig.operation)) {
         const data = await response.json();
-        setBrowserOutput(data.files.map((name, index) => `${index + 1}. ${name}`).join("\n") || "This ZIP archive is empty.");
-        setProcessStatus(`Archive contains ${data.count} files.`);
+        if (selectedPdfConfig.operation === "list") {
+          setBrowserOutput(data.files.map((name, index) => `${index + 1}. ${name}`).join("\n") || "This ZIP archive is empty.");
+          setProcessStatus(`Archive contains ${data.count} files.`);
+        } else {
+          setBrowserOutput(JSON.stringify(data, null, 2));
+          setProcessStatus("Image information is ready.");
+        }
         setReviewStep(false);
         return;
       }
@@ -655,6 +661,26 @@ export default function App() {
       setBrowserOutput(result);
     } catch (error) {
       setBrowserError(error.message || "Unable to process this input.");
+    }
+  }
+
+
+  async function scanQrImage(file) {
+    setBrowserError("");
+    setBrowserOutput("");
+    if (!file) return;
+    if (!("BarcodeDetector" in window)) {
+      setBrowserError("QR scanning is not supported by this browser. Try the latest Chrome or Edge.");
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      const codes = await detector.detect(bitmap);
+      bitmap.close();
+      setBrowserOutput(codes.length ? codes.map((code, index) => `${index + 1}. ${code.rawValue}`).join("\\n") : "No QR code was found in this image.");
+    } catch {
+      setBrowserError("Could not scan this image. Try a clear JPG or PNG image.");
     }
   }
 
@@ -1262,8 +1288,8 @@ export default function App() {
                     <CheckCircle2 size={17} /> {processStatus}
                   </div>
                 )}
-                {browserOutput && selectedPdfConfig.endpoint === "archive" && (
-                  <div className="browser-output"><strong>Archive contents</strong><pre>{browserOutput}</pre></div>
+                {browserOutput && (
+                  <div className="browser-output"><strong>{selectedPdfConfig.endpoint === "archive" ? "Archive contents" : "Tool result"}</strong><pre>{browserOutput}</pre></div>
                 )}
 
                 <div className="download-notice">
@@ -1316,6 +1342,14 @@ export default function App() {
                   Only download content you own or have permission to download.
                   Protected platform content and DRM bypass are not supported.
                 </div>
+              </div>
+            ) : selectedTool.name === "QR Code Scanner" ? (
+              <div className="browser-tool-panel">
+                <label htmlFor="qr-scan-file">Select an image containing a QR code</label>
+                <input id="qr-scan-file" type="file" accept="image/png,image/jpeg,image/webp" onChange={event => scanQrImage(event.target.files?.[0])} />
+                {browserError && <div className="download-message error"><AlertCircle size={17} /> {browserError}</div>}
+                {browserOutput && <div className="browser-output"><pre>{browserOutput}</pre></div>}
+                <div className="download-notice"><ShieldCheck size={18} /> QR scanning is performed in your browser. The selected image is not uploaded.</div>
               </div>
             ) : browserTools.has(selectedTool.name) ? (
               <div className="browser-tool-panel">

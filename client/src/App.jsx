@@ -13,6 +13,7 @@ import "./App.css";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_AV_FILE_SIZE = 200 * 1024 * 1024;
 const MAX_FILES = 20;
 
 const browserTools = new Set([
@@ -173,6 +174,31 @@ const imageOperations = {
   "View ZIP Contents": { endpoint: "archive", operation: "list", accept: ".zip" }
 };
 
+
+const avOperations = {
+  "Video Compressor": { endpoint: "av", operation: "video-compress", accept: "video/*" },
+  "Video Converter": { endpoint: "av", operation: "video-convert", accept: "video/*" },
+  "Video Trimmer": { endpoint: "av", operation: "video-trim", accept: "video/*", timeRange: true },
+  "Video Resizer": { endpoint: "av", operation: "video-resize", accept: "video/*", dimensions: true },
+  "Video to GIF": { endpoint: "av", operation: "video-to-gif", accept: "video/*", startTime: true },
+  "GIF to Video": { endpoint: "av", operation: "gif-to-video", accept: ".gif" },
+  "Video to MP3": { endpoint: "av", operation: "video-to-mp3", accept: "video/*" },
+  "Extract Video Audio": { endpoint: "av", operation: "extract-video-audio", accept: "video/*" },
+  "Mute Video": { endpoint: "av", operation: "mute-video", accept: "video/*" },
+  "Merge Videos": { endpoint: "av", operation: "merge-videos", accept: "video/*", multiple: true },
+  "Rotate Video": { endpoint: "av", operation: "rotate-video", accept: "video/*" },
+  "Video Thumbnail Extractor": { endpoint: "av", operation: "video-thumbnail", accept: "video/*", startTime: true },
+  "Audio Converter": { endpoint: "av", operation: "audio-convert", accept: "audio/*" },
+  "Audio Compressor": { endpoint: "av", operation: "audio-compress", accept: "audio/*" },
+  "Audio Cutter": { endpoint: "av", operation: "audio-cut", accept: "audio/*", timeRange: true },
+  "Audio Merger": { endpoint: "av", operation: "audio-merge", accept: "audio/*", multiple: true },
+  "MP3 to WAV": { endpoint: "av", operation: "mp3-to-wav", accept: ".mp3" },
+  "WAV to MP3": { endpoint: "av", operation: "wav-to-mp3", accept: ".wav" },
+  "Extract Audio": { endpoint: "av", operation: "audio-extract", accept: "audio/*,video/*" },
+  "Change Audio Speed": { endpoint: "av", operation: "audio-speed", accept: "audio/*", speed: true },
+  "Audio Volume Changer": { endpoint: "av", operation: "audio-volume", accept: "audio/*", volume: true }
+};
+
 const allTools = categories.flatMap(category =>
   category.tools.map((name, index) => ({
     id: `${category.name}-${index}`,
@@ -197,6 +223,13 @@ function formatSize(bytes) {
 
 function getOutputExtension(operation, endpoint = "pdf") {
   if (endpoint === "archive" || ["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (endpoint === "av") {
+    if (operation.includes("gif")) return operation === "video-to-gif" ? "gif" : "mp4";
+    if (operation.includes("thumbnail")) return "jpg";
+    if (operation.includes("wav")) return "wav";
+    if (operation.includes("audio") || operation.includes("mp3") || operation.includes("volume") || operation.includes("speed")) return "mp3";
+    return "mp4";
+  }
   if (endpoint === "image") {
     if (operation === "to-pdf") return "pdf";
     if (["metadata", "color"].includes(operation)) return "json";
@@ -231,6 +264,10 @@ export default function App() {
   const [cropWidth, setCropWidth] = useState("");
   const [cropHeight, setCropHeight] = useState("");
   const [qrImageUrl, setQrImageUrl] = useState("");
+  const [startTime, setStartTime] = useState("00:00:00");
+  const [endTime, setEndTime] = useState("00:00:10");
+  const [audioSpeed, setAudioSpeed] = useState("1");
+  const [audioVolume, setAudioVolume] = useState("1");
 
   const [reviewStep, setReviewStep] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -264,7 +301,7 @@ export default function App() {
   const popularTools = allTools.filter(tool => popularNames.includes(tool.name));
 
   const selectedPdfConfig = selectedTool
-    ? (pdfOperations[selectedTool.name] || imageOperations[selectedTool.name] || archiveOperations[selectedTool.name])
+    ? (pdfOperations[selectedTool.name] || imageOperations[selectedTool.name] || archiveOperations[selectedTool.name] || avOperations[selectedTool.name])
     : null;
 
   const isDownloader =
@@ -287,6 +324,10 @@ export default function App() {
     setCropY("0");
     setCropWidth("");
     setCropHeight("");
+    setStartTime("00:00:00");
+    setEndTime("00:00:10");
+    setAudioSpeed("1");
+    setAudioVolume("1");
     if (qrImageUrl) URL.revokeObjectURL(qrImageUrl);
     setQrImageUrl("");
     setReviewStep(false);
@@ -344,10 +385,11 @@ export default function App() {
         return combined.slice(0, MAX_FILES);
       }
 
-      const oversized = combined.find(file => file.size > MAX_FILE_SIZE);
+      const maxSize = selectedPdfConfig?.endpoint === "av" ? MAX_AV_FILE_SIZE : MAX_FILE_SIZE;
+      const oversized = combined.find(file => file.size > maxSize);
 
       if (oversized) {
-        setProcessError(`${oversized.name} is larger than 50 MB.`);
+        setProcessError(`${oversized.name} is larger than ${Math.round(maxSize / (1024 * 1024))} MB.`);
       } else {
         setProcessError("");
       }
@@ -399,8 +441,9 @@ export default function App() {
       return `Maximum ${MAX_FILES} files are allowed.`;
     }
 
-    if (files.some(file => file.size > MAX_FILE_SIZE)) {
-      return "Each file must be 50 MB or smaller.";
+    const maxSize = selectedPdfConfig.endpoint === "av" ? MAX_AV_FILE_SIZE : MAX_FILE_SIZE;
+    if (files.some(file => file.size > maxSize)) {
+      return `Each file must be ${Math.round(maxSize / (1024 * 1024))} MB or smaller.`;
     }
 
     if (files.some(file => file.size === 0)) {
@@ -415,6 +458,8 @@ export default function App() {
     }
 
     if (selectedPdfConfig.dimensions && !imageWidth && !imageHeight) return "Enter a target width or height.";
+    if (selectedPdfConfig.timeRange && (!startTime.trim() || !endTime.trim())) return "Enter start and end times.";
+    if (selectedPdfConfig.operation === "audio-merge" && files.length < 2) return "Select at least two audio files.";
     if (selectedPdfConfig.crop && (!cropWidth || !cropHeight)) return "Enter crop width and height.";
     if (selectedPdfConfig.password && !password.trim()) {
       return "Please enter the PDF password.";
@@ -488,6 +533,13 @@ export default function App() {
       if (imageHeight) formData.append("height", imageHeight);
     }
     if (selectedPdfConfig.quality) formData.append("quality", imageQuality);
+    if (selectedPdfConfig.timeRange) {
+      formData.append("start", startTime);
+      formData.append("end", endTime);
+    }
+    if (selectedPdfConfig.startTime) formData.append("start", startTime);
+    if (selectedPdfConfig.speed) formData.append("speed", audioSpeed);
+    if (selectedPdfConfig.volume) formData.append("volume", audioVolume);
     if (selectedPdfConfig.crop) {
       formData.append("crop_x", cropX);
       formData.append("crop_y", cropY);
@@ -945,7 +997,7 @@ export default function App() {
               <div className="tools-grid">
                 {filteredTools.map(tool => {
                   const Icon = tool.Icon;
-                  const isWorking = Boolean(pdfOperations[tool.name] || imageOperations[tool.name] || archiveOperations[tool.name] || browserTools.has(tool.name));
+                  const isWorking = Boolean(pdfOperations[tool.name] || imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] || browserTools.has(tool.name));
 
                   return (
                     <article className="tool-card" key={tool.id}>
@@ -954,7 +1006,7 @@ export default function App() {
                           <Icon size={22} />
                         </div>
                         <span className={isWorking ? "tool-status working" : "coming-soon"}>
-                          {pdfOperations[tool.name] ? "SERVER TOOL" : imageOperations[tool.name] || archiveOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER / API" : "IN ROADMAP"}
+                          {pdfOperations[tool.name] ? "SERVER TOOL" : imageOperations[tool.name] || archiveOperations[tool.name] || avOperations[tool.name] ? "SERVER TOOL" : browserTools.has(tool.name) ? "BROWSER / API" : "IN ROADMAP"}
                         </span>
                       </div>
 
@@ -1053,7 +1105,7 @@ export default function App() {
                           ? "Add files repeatedly from different folders."
                           : "This operation currently accepts one file."}
                         <br />
-                        Maximum 50 MB per file · Maximum 20 files.
+                        Maximum {selectedPdfConfig.endpoint === "av" ? "200 MB" : "50 MB"} per file · Maximum 20 files.
                       </div>
                     </div>
 
@@ -1157,6 +1209,21 @@ export default function App() {
                       </div>
                     )}
 
+                    {selectedPdfConfig.timeRange && (
+                      <div className="option-grid">
+                        <label>Start time<input type="text" placeholder="00:00:05" value={startTime} onChange={e => setStartTime(e.target.value)} /></label>
+                        <label>End time<input type="text" placeholder="00:00:15" value={endTime} onChange={e => setEndTime(e.target.value)} /></label>
+                      </div>
+                    )}
+                    {selectedPdfConfig.startTime && !selectedPdfConfig.timeRange && (
+                      <div className="pdf-field"><label>Capture time</label><input type="text" value={startTime} onChange={e => setStartTime(e.target.value)} placeholder="00:00:01" /></div>
+                    )}
+                    {selectedPdfConfig.speed && (
+                      <label className="tool-option">Audio speed: {audioSpeed}x<input type="range" min="0.5" max="2" step="0.1" value={audioSpeed} onChange={e => setAudioSpeed(e.target.value)} /></label>
+                    )}
+                    {selectedPdfConfig.volume && (
+                      <label className="tool-option">Volume: {audioVolume}x<input type="range" min="0.1" max="3" step="0.1" value={audioVolume} onChange={e => setAudioVolume(e.target.value)} /></label>
+                    )}
                     {selectedPdfConfig.dimensions && (
                       <div className="option-grid">
                         <label>Width (px)<input type="number" min="1" max="12000" value={imageWidth} onChange={e => setImageWidth(e.target.value)} /></label>

@@ -168,10 +168,7 @@ const imageOperations = {
   "Flip Image": { endpoint: "image", operation: "flip", accept: "image/*" },
   "Add Image Watermark": { endpoint: "image", operation: "watermark", accept: "image/*", watermark: true },
   "Image Color Picker": { endpoint: "image", operation: "color", accept: "image/*" },
-  "Image Metadata Viewer": { endpoint: "image", operation: "metadata", accept: "image/*" },
-  "Create ZIP": { endpoint: "archive", operation: "create", accept: "*/*", multiple: true },
-  "Extract ZIP": { endpoint: "archive", operation: "extract", accept: ".zip" },
-  "View ZIP Contents": { endpoint: "archive", operation: "list", accept: ".zip" }
+  "Image Metadata Viewer": { endpoint: "image", operation: "metadata", accept: "image/*" }
 };
 
 
@@ -222,12 +219,14 @@ function formatSize(bytes) {
 }
 
 function getOutputExtension(operation, endpoint = "pdf") {
-  if (endpoint === "archive" || ["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (endpoint === "archive") return operation === "list" ? "json" : "zip";
+  if (["split", "to-jpg", "to-png"].includes(operation)) return "zip";
   if (endpoint === "av") {
-    if (operation.includes("gif")) return operation === "video-to-gif" ? "gif" : "mp4";
-    if (operation.includes("thumbnail")) return "jpg";
-    if (operation.includes("wav")) return "wav";
-    if (operation.includes("audio") || operation.includes("mp3") || operation.includes("volume") || operation.includes("speed")) return "mp3";
+    if (operation === "video-to-gif") return "gif";
+    if (operation === "gif-to-video") return "mp4";
+    if (operation === "video-thumbnail") return "jpg";
+    if (operation === "mp3-to-wav") return "wav";
+    if (operation.startsWith("audio-") || operation.includes("mp3") || operation === "wav-to-mp3") return "mp3";
     return "mp4";
   }
   if (endpoint === "image") {
@@ -440,6 +439,7 @@ export default function App() {
     if (files.length > MAX_FILES) {
       return `Maximum ${MAX_FILES} files are allowed.`;
     }
+    if (selectedPdfConfig.endpoint === "av" && files.length > 10) return "Audio/video tools support up to 10 files per task.";
 
     const maxSize = selectedPdfConfig.endpoint === "av" ? MAX_AV_FILE_SIZE : MAX_FILE_SIZE;
     if (files.some(file => file.size > maxSize)) {
@@ -458,6 +458,7 @@ export default function App() {
     }
 
     if (selectedPdfConfig.dimensions && !imageWidth && !imageHeight) return "Enter a target width or height.";
+    if (selectedPdfConfig.endpoint === "av" && selectedPdfConfig.dimensions && (!imageWidth || !imageHeight)) return "Enter both video width and height.";
     if (selectedPdfConfig.timeRange && (!startTime.trim() || !endTime.trim())) return "Enter start and end times.";
     if (selectedPdfConfig.operation === "audio-merge" && files.length < 2) return "Select at least two audio files.";
     if (selectedPdfConfig.crop && (!cropWidth || !cropHeight)) return "Enter crop width and height.";

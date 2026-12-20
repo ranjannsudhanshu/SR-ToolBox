@@ -74,8 +74,14 @@ async def process_image(
         paths = [await save_upload(f, work, IMAGE_EXTS) for f in files]
         if operation == "to-pdf":
             pages = []
+            total_pixels = 0
             for path in paths:
                 with Image.open(path) as im:
+                    if im.width * im.height > 25_000_000:
+                        raise ValueError("An image exceeds the 25-megapixel processing limit.")
+                    total_pixels += im.width * im.height
+                    if total_pixels > 80_000_000:
+                        raise ValueError("Combined images exceed the 80-megapixel batch limit.")
                     pages.append(ImageOps.exif_transpose(im).convert("RGB"))
             output = work / "images.pdf"
             if not pages:
@@ -85,6 +91,8 @@ async def process_image(
                 background=BackgroundTask(shutil.rmtree, work, ignore_errors=True), headers={"Cache-Control":"no-store"})
         source = paths[0]
         with Image.open(source) as original:
+            if original.width * original.height > 25_000_000:
+                raise ValueError("Image exceeds the 25-megapixel processing limit.")
             image = ImageOps.exif_transpose(original)
             if operation == "metadata":
                 data = {"filename": files[0].filename, "format": image.format, "width": image.width,

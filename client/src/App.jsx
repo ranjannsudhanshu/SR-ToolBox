@@ -154,7 +154,7 @@ const imageOperations = {
   "Image Converter": { endpoint: "image", operation: "convert", accept: "image/*", quality: true },
   "JPG to PNG": { endpoint: "image", operation: "convert", accept: ".jpg,.jpeg", quality: true },
   "PNG to JPG": { endpoint: "image", operation: "convert", accept: ".png", quality: true },
-  "WebP Converter": { endpoint: "image", operation: "convert", accept: "image/*", quality: true },
+  "WebP Converter": { endpoint: "image", operation: "to-webp", accept: "image/*", quality: true },
   "Image to PDF": { endpoint: "image", operation: "to-pdf", accept: "image/*", multiple: true },
   "Blur Image": { endpoint: "image", operation: "blur", accept: "image/*" },
   "Rotate Image": { endpoint: "image", operation: "rotate", accept: "image/*", rotation: true },
@@ -189,12 +189,16 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function getOutputExtension(operation) {
-  if (["split", "to-jpg", "to-png", "create", "extract"].includes(operation)) return "zip";
+function getOutputExtension(operation, endpoint = "pdf") {
+  if (endpoint === "archive" || ["split", "to-jpg", "to-png"].includes(operation)) return "zip";
+  if (endpoint === "image") {
+    if (operation === "to-pdf") return "pdf";
+    if (operation === "to-png") return "png";
+    if (operation === "to-jpg") return "jpg";
+    return "webp";
+  }
   if (operation === "pdf-to-pptx") return "pptx";
   if (operation === "pdf-to-word") return "docx";
-  if (operation === "to-pdf") return "pdf";
-  if (["compress", "resize", "crop", "convert", "rotate", "flip", "watermark"].includes(operation)) return "webp";
   return "pdf";
 }
 
@@ -468,7 +472,7 @@ export default function App() {
     }
     if (selectedPdfConfig.dimensions) {
       formData.append("width", imageWidth);
-      formData.append("height", imageHeight);
+      if (imageHeight) formData.append("height", imageHeight);
     }
     if (selectedPdfConfig.quality) formData.append("quality", imageQuality);
     if (selectedPdfConfig.crop) {
@@ -523,7 +527,7 @@ export default function App() {
 
       const filename = filenameMatch
         ? filenameMatch[1]
-        : `sr-toolbox-${selectedPdfConfig.operation}.${getOutputExtension(selectedPdfConfig.operation)}`;
+        : `sr-toolbox-${selectedPdfConfig.operation}.${getOutputExtension(selectedPdfConfig.operation, selectedPdfConfig.endpoint || "pdf")}`;
 
       const downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -1175,7 +1179,7 @@ export default function App() {
                       <div className="review-row">
                         <span>Expected output</span>
                         <strong>
-                          {getOutputExtension(selectedPdfConfig.operation).toUpperCase()}
+                          {getOutputExtension(selectedPdfConfig.operation, selectedPdfConfig.endpoint || "pdf").toUpperCase()}
                         </strong>
                       </div>
 
@@ -1258,6 +1262,9 @@ export default function App() {
                     <CheckCircle2 size={17} /> {processStatus}
                   </div>
                 )}
+                {browserOutput && selectedPdfConfig.endpoint === "archive" && (
+                  <div className="browser-output"><strong>Archive contents</strong><pre>{browserOutput}</pre></div>
+                )}
 
                 <div className="download-notice">
                   <ShieldCheck size={18} />
@@ -1318,7 +1325,7 @@ export default function App() {
                 {browserError && <div className="download-message error"><AlertCircle size={17} /> {browserError}</div>}
                 {qrImageUrl && <div className="qr-preview"><img src={qrImageUrl} alt="Generated QR code" /><a href={qrImageUrl} download="sr-toolbox-qr.png">Download QR code</a></div>}
                 {browserOutput && <div className="browser-output"><div className="review-heading"><Check size={18} /><strong>Result</strong><button type="button" onClick={() => navigator.clipboard.writeText(browserOutput)}><Copy size={15} /> Copy</button></div><pre>{browserOutput}</pre></div>}
-                <div className="download-notice"><ShieldCheck size={18} /> Runs locally in your browser. Input is not uploaded to the SR ToolBox server.</div>
+                <div className="download-notice"><ShieldCheck size={18} /> Runs locally in your browser unless this tool needs the SR ToolBox QR API.</div>
               </div>
             ) : (
               <div className="modal-status">

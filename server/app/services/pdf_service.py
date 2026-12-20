@@ -1,4 +1,5 @@
 import io
+import os
 import shutil
 import subprocess
 import zipfile
@@ -312,9 +313,9 @@ def pdf_to_pptx(source: Path, output: Path):
 def pptx_to_pdf(source: Path, output: Path):
     validate_file(source, {".pptx", ".ppt"})
 
-    if not Path(SOFFICE).is_file():
+    if not (Path(SOFFICE).is_file() or shutil.which(SOFFICE)):
         raise RuntimeError(
-            "LibreOffice not found. Check its installation path."
+            "LibreOffice not found. Install it or set SOFFICE_PATH in the server environment."
         )
 
     result = subprocess.run(
@@ -566,7 +567,7 @@ def word_to_pdf(source: Path, output: Path):
 
     if not Path(SOFFICE).is_file():
         raise RuntimeError(
-            "LibreOffice is not installed at the configured path."
+            "LibreOffice not found. Install it or set SOFFICE_PATH in the server environment."
         )
 
     result = subprocess.run(

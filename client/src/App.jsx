@@ -150,7 +150,9 @@ const pdfOperations = {
 
 const archiveOperations = {
   "Create ZIP": { endpoint: "archive", operation: "create", accept: "*/*", multiple: true },
+  "Compress Files": { endpoint: "archive", operation: "create", accept: "*/*", multiple: true },
   "Extract ZIP": { endpoint: "archive", operation: "extract", accept: ".zip" },
+  "Extract TAR": { endpoint: "archive", operation: "extract-tar", accept: ".tar,.tar.gz,.tgz" },
   "View ZIP Contents": { endpoint: "archive", operation: "list", accept: ".zip" }
 };
 

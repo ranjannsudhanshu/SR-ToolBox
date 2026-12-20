@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.pdf import router as pdf_router
 from app.api.utility import router as utility_router
+from app.api.av import router as av_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -24,6 +25,7 @@ app.add_middleware(
 
 app.include_router(pdf_router)
 app.include_router(utility_router)
+app.include_router(av_router)
 
 
 @app.get("/")

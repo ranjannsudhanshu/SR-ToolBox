@@ -569,7 +569,7 @@ def pdf_to_word(source: Path, output: Path):
 def word_to_pdf(source: Path, output: Path):
     validate_file(source, {".docx"})
 
-    if not Path(SOFFICE).is_file():
+    if not (Path(SOFFICE).is_file() or shutil.which(SOFFICE)):
         raise RuntimeError(
             "LibreOffice not found. Install it or set SOFFICE_PATH in the server environment."
         )

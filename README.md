@@ -31,12 +31,15 @@ FFmpeg-backed video compression/conversion/trimming/resizing, GIF conversion, vi
 The backend uses the `imageio-ffmpeg` package to provide FFmpeg. Processing limits and timeouts apply; very large or unusual media may fail.
 
 ### ZIP and QR
-Create ZIP, extract ZIP safely, list ZIP contents, generate QR codes and Code 128 barcodes, and scan QR images in supported browsers.
+Create ZIP, compress selected files, extract ZIP and TAR safely, list ZIP contents, generate QR codes and Code 128 barcodes, and scan QR images in supported browsers.
+
+### Document and Office
+View DOCX/XLSX/PPTX text and worksheet data, convert Word to HTML and HTML to Word (text-focused), CSV to Excel and Excel to CSV, view CSV, create simple PDFs from text/Markdown, count document words, and compare extracted text from two documents.
 
 ### Text, developer and security utilities
 Text counters and cleaners, case conversion, duplicate-line removal, sorting, text diff, JSON format/validation/minification, XML/CSS/JavaScript formatting helpers, Base64 and URL encoding/decoding, HTML entity encoding, regex tester, UUID, JWT payload viewer, SHA-256/SHA-512, password generation and strength check, secure random generation and hash-format identification.
 
-Some catalog entries remain roadmap items. They are not labelled as working until implemented and tested.
+Some catalog entries remain roadmap items. In particular, AI background removal, advanced video crop/metadata, audio metadata, archive format conversion and direct video-platform downloading are not implemented. They are not labelled as working until implemented and tested.
 
 ## Run locally on Windows
 

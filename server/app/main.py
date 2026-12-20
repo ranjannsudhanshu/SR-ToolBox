@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.api.pdf import router as pdf_router
 from app.api.utility import router as utility_router
 from app.api.av import router as av_router
+from app.api.document import router as document_router
 
 
 app = FastAPI(
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(pdf_router)
 app.include_router(utility_router)
 app.include_router(av_router)
+app.include_router(document_router)
 
 
 @app.get("/")
